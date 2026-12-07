@@ -1,0 +1,104 @@
+{
+  "_doc": [
+    "Child-session profiles. `task_session.py run` picks the profile from the child's name and writes it into the",
+    "child's settings.json as a SessionStart brief plus a PreToolUse guard (child_guard.py).",
+    "`brief`: `unit` injects the unit's brief, `phase` the coordinator's, `none` injects nothing.",
+    "`deny`: path fragments carrying the parent's narrative, denied even inside an allowed path, except a path",
+    "handed in the prompt. What a child may read at all is decided by child_guard.py (its docstring).",
+    "`read_only`: Edit, Write, and NotebookEdit are allowed only under the child's own `out/` folder.",
+    "`add_skills_dir`: the skills repo is added with --add-dir, so the child (task-monitor) can edit it without prompts."
+  ],
+  "profiles": {
+    "work": {
+      "brief": "unit",
+      "deny": [
+        "TASK.md",
+        "BIG_PICTURE.md",
+        "SESSIONS.md",
+        "/logs/",
+        "/handoffs/",
+        "/reviews/",
+        ".task-evidence/"
+      ]
+    },
+    "review": {
+      "brief": "unit",
+      "deny": [
+        "TASK.md",
+        "BIG_PICTURE.md",
+        "SESSIONS.md",
+        "/logs/",
+        "/handoffs/",
+        ".task-evidence/"
+      ]
+    },
+    "test": {
+      "brief": "unit",
+      "deny": [
+        "TASK.md",
+        "BIG_PICTURE.md",
+        "SESSIONS.md",
+        "/logs/",
+        "/handoffs/",
+        "/reviews/"
+      ]
+    },
+    "raise-mr": {
+      "brief": "unit",
+      "deny": [
+        "TASK.md",
+        "BIG_PICTURE.md",
+        "SESSIONS.md",
+        "/logs/",
+        "/handoffs/",
+        "/reviews/"
+      ]
+    },
+    "babysit": {
+      "brief": "unit",
+      "deny": [
+        "TASK.md",
+        "BIG_PICTURE.md",
+        "SESSIONS.md",
+        "/logs/",
+        "/handoffs/",
+        "/reviews/",
+        ".task-evidence/"
+      ]
+    },
+    "coordinator": {
+      "brief": "phase",
+      "deny": [
+        "TASK.md",
+        "BIG_PICTURE.md",
+        "/logs/",
+        "/handoffs/",
+        ".task-evidence/"
+      ]
+    },
+    "orchestrator": {
+      "brief": "none",
+      "deny": [
+        ".task-evidence/"
+      ]
+    },
+    "monitor": {
+      "brief": "none",
+      "deny": [
+        ".task-evidence/"
+      ],
+      "add_skills_dir": true
+    },
+    "offload": {
+      "brief": "none",
+      "deny": [
+        ".task-evidence/"
+      ],
+      "read_only": true
+    }
+  },
+  "_model_doc": [
+    "The model every child session and every `task-*` subagent runs on. TASK_CLAUDE_MODEL overrides it for one spawn."
+  ],
+  "model": "sonnet"
+}

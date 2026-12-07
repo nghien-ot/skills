@@ -1,0 +1,15 @@
+# Planning preflight
+
+Run before designing. Facts go in appendices, not the hub. A step that needs a human becomes a needs-human item with a recommendation (no human is in this session); the plan-gate grill settles it.
+
+1. **Sources.** Read the discovery, its sources (ticket, epic, linked specs, designs), and the `G` decisions your brief carries (a plan child's guard denies `TASK.md` itself). Note which sources are normative and which are reference-only.
+   - When a design source (Figma, mockup, prototype) and a written spec both exist, add a `blocking` item: which one does the UI follow? Recommend: follow the design source for every element, interaction, state, and copy, unless the spec explicitly says otherwise for that item.
+   - A stale value overrides only itself: correct that one item from the spec and keep the rest of the source.
+   - **Deviation register:** every design element, interaction, or state the plan drops or changes, each with the spec line or the `G` decision that requires it. An element with no entry is implemented as designed. Data-layer choices never remove a UI element by themselves. An entry that narrows a finding is provisional: when later evidence contradicts it, re-open the whole finding.
+2. **Fresh base.** For each target repo, `task_git.py clone <repo>` and record `repo@sha`. Every current-state finding cites that SHA. Re-check before you finish if the work ran long.
+3. **Repo rules.** Read the target repo's `AGENTS.md`, `CLAUDE.md`, and AI rule files. List the rules that constrain the design (error handling, schema strictness, component reuse, testing, push and MR shape). Every decision stays consistent with the list.
+4. **Contracts.** Verify APIs and data shapes from source code or approved read-only probes, never from names. An unverified contract is an open question, `blocking` when the plan depends on it.
+5. **UI.** Decide whether the work changes a rendered surface, and whether a Figma file, mockup, or other rendered source exists, including one linked from the ticket or epic. Record the answer. When there is a source, follow [`UI.md`](UI.md).
+6. **Runnable test path.** For each changed service or app: the run command and port; how the local schema (new columns included) is applied and seeded; which upstreams are mocked and which reached on staging; local auth and identity; how a local frontend reaches a local backend; what the user must supply (VPN, credentials, access grants, migrations that must reach a shared database first). Start from the `Test method` decision and its proof-of-life (`<task-rules>/TEST-METHOD.md`); a unit that needs something the agreed method does not cover is a `blocking` item. This is the runbook `TEST-PLAN.md` uses for its environment. Anything that needs the user is a `blocking` item.
+
+Done when each repo has a recorded `repo@sha` and a constraint list, every contract the plan relies on is verified or listed as an open question, each unit has a runnable test path or a `blocking` item saying why not, and the UI answer is recorded.
