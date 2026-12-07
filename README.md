@@ -22,6 +22,19 @@ py3 <skills-dir>/task-rules/scripts/setup.py pty                   # Windows + i
 
 `py3` stands for `py -3` on Windows and `python3` everywhere else. `task-orchestrate` asks you for the backend on its first run if you have not set one.
 
+### Install from a clone (live edits)
+
+To work on the skills, or to make edits in a clone go live, link each skill into the agent's global skills folder instead:
+
+```bash
+git clone https://github.com/nghien-ot/skills && cd skills
+py3 link.py install            # links skills/<name> into ~/.claude/skills/<name>
+py3 link.py status             # LINK: <name> ok|missing|conflict
+py3 link.py remove             # removes only the links that point into this clone
+```
+
+Pass another folder as the last argument to link elsewhere. On Windows the script makes a symlink when allowed (Developer Mode or admin) and a directory junction otherwise. It never overwrites a name that already exists. Start a new agent session to pick up new skills.
+
 ## The pipeline at a glance
 
 ```
@@ -117,6 +130,7 @@ skills/<name>/SKILL.md      the skill the agent loads (kept short)
 skills/<name>/README.md     human-facing behavior and requirements
 skills/<name>/<REF>.md      reference loaded behind a pointer in SKILL.md
 skills/<name>/scripts/      mechanical steps: stdlib Python, print usage, output KEY: value lines
+link.py                     link the skills into the agent's global skills folder
 AGENTS.md                   rules for agents working on this repo (CLAUDE.md links to it)
 SECURITY.md                 the security model and how to report a problem
 ```
