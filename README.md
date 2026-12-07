@@ -31,6 +31,13 @@ git clone https://github.com/nghien-ot/skills && cd skills
 py3 link.py install            # links skills/<name> into ~/.claude/skills/<name>
 py3 link.py status             # LINK: <name> ok|missing|conflict
 py3 link.py remove             # removes only the links that point into this clone
+py3 link.py sync               # install, then prune links to skills deleted from the clone
+```
+
+Edits sync on their own, since each link points at the live folder. To pick up new or deleted skills too, run `sync` at every session start with a hook in `~/.claude/settings.json`:
+
+```json
+"SessionStart": [{ "hooks": [{ "type": "command", "command": "py3 <clone>/link.py sync > /dev/null 2>&1 || true" }] }]
 ```
 
 Pass another folder as the last argument to link elsewhere. On Windows the script makes a symlink when allowed (Developer Mode or admin) and a directory junction otherwise. It never overwrites a name that already exists. Start a new agent session to pick up new skills.

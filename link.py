@@ -3,8 +3,9 @@
   link.py install [<skills-dir>]   link each skills/<name> to <skills-dir>/<name> (default ~/.claude/skills)
   link.py remove  [<skills-dir>]   remove only the links that point into this repo
   link.py status  [<skills-dir>]   show each skill's state
+  link.py sync    [<skills-dir>]   install, then prune links to skills deleted from this repo (run it from a SessionStart hook)
 
-Prints one `LINK: <name> <state>` line per skill (linked, ok, missing, conflict, removed) and `RESULT: ok|conflict`.
+Prints one `LINK: <name> <state>` line per skill (linked, ok, missing, conflict, removed, pruned) and `RESULT: ok|conflict`.
 A name already taken by another folder or a link elsewhere is a conflict and is never overwritten.
 On Windows it makes a symlink when allowed (Developer Mode or admin), else a directory junction, which needs neither.
 """
@@ -38,8 +39,24 @@ def make_link(src, dst):
     subprocess.run(["cmd", "/c", "mklink", "/J", str(dst), str(src)], check=True, capture_output=True)
 
 
+def unlink(dst):
+    if os.name == "nt":
+        os.rmdir(dst)
+    else:
+        dst.unlink()
+
+
+def prune(dest):
+    repo = REPO.resolve()
+    for dst in sorted(dest.iterdir()):
+        real = Path(os.path.realpath(dst))
+        if real.parent == repo and not (real / "SKILL.md").is_file():
+            unlink(dst)
+            print(f"LINK: {dst.name} pruned")
+
+
 def main(argv):
-    if not argv or argv[0] not in ("install", "remove", "status") or len(argv) > 2:
+    if not argv or argv[0] not in ("install", "remove", "status", "sync") or len(argv) > 2:
         print(__doc__.strip())
         return 2
     cmd = argv[0]
@@ -49,17 +66,16 @@ def main(argv):
     for src in skills():
         dst = dest / src.name
         s = state(src, dst)
-        if cmd == "install" and s == "missing":
+        if cmd in ("install", "sync") and s == "missing":
             make_link(src, dst)
             s = "linked"
         elif cmd == "remove" and s == "ok":
-            if os.name == "nt":
-                os.rmdir(dst)
-            else:
-                dst.unlink()
+            unlink(dst)
             s = "removed"
         conflict |= s == "conflict"
         print(f"LINK: {src.name} {s}")
+    if cmd == "sync":
+        prune(dest)
     print(f"DEST: {dest}")
     print(f"RESULT: {'conflict' if conflict else 'ok'}")
     return 1 if conflict else 0
