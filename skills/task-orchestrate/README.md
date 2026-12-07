@@ -69,5 +69,6 @@ py3 <skills>/task-rules/scripts/setup.py backend interactive   # or headless, if
 ```
 
 `observability` (telemetry), `mermaid-diagram` (diagrams), and `writing-design-spec` (UI
-design sources) are optional companions the pipeline uses when they are installed; supply
-your own.
+design sources) ship in this repo and install with it. The pipeline uses each when its
+prerequisites are met (`OBS_CLI` for `observability`, a reachable design source for
+`writing-design-spec`); leave any out if you don't use that surface.

@@ -59,6 +59,11 @@ comes a final report.
 - **task-monitor** — watches a running phase and improves the pipeline skills themselves.
 - **task-ask** / **task-cmd** — answer a question from the task record; pick a task and an
   action and relaunch.
+- **observability** — metrics, logs, traces, monitors, and dashboards through your vendor's
+  CLI (`OBS_CLI`), read-first with checkpointed writes.
+- **mermaid-diagram** — small diagrams that always render, for plans and reports, with a
+  cross-platform check script.
+- **writing-design-spec** — an evidence-linked UI design spec from a design source.
 
 ## Conventions to keep
 

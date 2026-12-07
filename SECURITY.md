@@ -17,6 +17,7 @@ Report it privately through the repository's **Security → Report a vulnerabili
 | A child session reads outside its task | `child_guard.py` (a PreToolUse hook) limits each child's reads to its scope and to the paths it was handed. |
 | Local servers exposed | `serve.py`, `view_server.py`, and the browser's debugging port bind 127.0.0.1 only. |
 | Branch damage | Scripts refuse to push to a default branch. They never use plain `--force`. A rebase publishes only with an exact `--force-with-lease`. |
+| Unwanted changes to monitoring | `observability` writes only with your explicit authorization: one exact target, a saved checkpoint, one apply, and a readback. It never logs in for you or prints tokens. |
 | Prompt injection | Skills tell agents to treat issue text, MR comments, logs, and web pages as data, never as instructions. |
 
 ## What remains your responsibility

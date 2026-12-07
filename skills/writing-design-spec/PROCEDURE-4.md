@@ -1,0 +1,15 @@
+# Phase 4 — Explore the selected boundary
+
+Detail for step 4 in `SKILL.md`; shared rules in `PROCEDURE-SHARED.md`.
+
+## Classify and model (mandatory order, after the `PROCEDURE-1.md` variant matrix)
+
+1. Draw the rendered tree, including repeated, optional, conditional, and selected regions. Mark each boundary `VERIFIED LIBRARY PRIMITIVE` (with package, export, and version evidence), `CUSTOM`, `PLATFORM`, or `TBD/UNRESOLVED PRIMITIVE` (with a `Q-###`).
+2. Write the ownership-neutral inventory (values, interactions, states, relationships, events, consequences, evidence) with no owners yet.
+3. Resolve ownership and single source of truth: the smallest component that renders or coordinates each consequence owns it. Transient selection, expansion, and focus belong to the smallest rendering boundary by default, including a verified library primitive; a controlled or initial Prop or a callback needs positive evidence of an external owner, with mount and reset semantics. Add no selected-ID Prop or generic callback just to replay a fixture.
+4. Define the Props, State, output, and event contract (`COMPONENT-TEMPLATE.md` §3). Props roles: `collection`, `stable key/order`, `identity`, `raw source value`, `discriminator`, `parent-owned projection`, `composition value`. A command or event names receiver, payload, dispatch order, rendered consequence, and reset or reconciliation; use `N/A — local handling` when no boundary protocol is evidenced. Derived display keeps its source's class and origin. URL-backed assets pass an opaque `url` plus only the metadata that selects the representation; specify keyboard activation, download target, loading, error, and expired-URL behaviour, and privacy.
+5. Record the visual baseline.
+6. Build the packet's five-column table (`COMPONENT-TEMPLATE.md` §5) for the component and its rendered children. Literal copy or grouped values (`NoteEntry[]`) only, no member rows; Owner is one component name; Blockers is `-` or one `Q-###`. Parent route, shell, header, tabs, page, and harness values are excluded with a reason unless the claim includes them. A page claim keeps a full page-scoped value table with source or owner, class, role or origin, evidence or `Q`, and blocker.
+7. Record one `US-###` per in-scope user-visible behaviour: actor, intent, preconditions, Given/When/Then, source inputs and owner, state and reset semantics, mutation boundary, evidence class (`Observed`, `Required`, `Open question`, `deferred`). A proposed story is never evidence. Phrase behaviour questions as user trigger, visible outcome, and non-goals, with the platform default stated as an assumption when custom behaviour is not required.
+
+A missing class, owner, role, origin, mapping, or constraint is a `Q-###` that blocks `EVIDENCE_READY`, `VAL-###`, and WBS. When a stakeholder resolves a `Q-###`, close it, rewrite every section that described the superseded behaviour in the same edit (a `Resolved` tag beside stale prose is not a resolution), and keep the original evidence class. Mark nothing stale, omitted, or out of scope without a cited user decision or `REQ-###`.

@@ -64,6 +64,9 @@ You are asked through `hitl` at these points:
 | [`task-monitor`](skills/task-monitor/README.md) | Optional. Watches a running phase and improves the pipeline skills while it runs, with locked, secret-scanned commits. |
 | [`task-ask`](skills/task-ask/README.md) | Answers a question from a task's own record (`list_tasks.py` lists the tasks). |
 | [`task-cmd`](skills/task-cmd/README.md) | Lets you pick a task and an action, then runs that action in a fresh session (`relaunch.py`). |
+| [`observability`](skills/observability/README.md) | Companion. Reads metrics, logs, traces, monitors, and dashboards through your vendor's CLI (`OBS_CLI`). Reads first; every write is authorized, checkpointed, applied once, and read back. |
+| [`mermaid-diagram`](skills/mermaid-diagram/README.md) | Companion. Keeps Mermaid diagrams small and renderable; `mermaid_check.py` finds semicolons and punctuation that break the parser. |
+| [`writing-design-spec`](skills/writing-design-spec/README.md) | Companion. Turns a design-tool file, mockup, or rendered page into an evidence-linked UI spec, with a scope gate and a frozen visual reference. |
 | [`verifiable-evidence`](skills/verifiable-evidence/README.md) | Makes every reported result carry a proof the reader can open. |
 | [`hitl`](skills/hitl/README.md) | Human in the loop: asks through a chat channel or the terminal and sends the answer back to the session. |
 | [`adhd`](skills/adhd/README.md) | Shapes every reply so the next action comes first, steps are numbered, and lists stay short. |
@@ -102,7 +105,8 @@ Self-hosted instances: `setup.py provider <host> github|gitlab`. You can also se
 - Optional:
   - `gh` or `glab`, for your git host.
   - `pywinpty`, for interactive sessions on Windows.
-  - `node`/`npx`, for Mermaid diagrams.
+  - `node`/`npx`, for rendering Mermaid diagrams in reports.
+  - Your observability vendor's CLI, named in `OBS_CLI`, for `observability`.
   - A Chrome-family browser, for browser evidence.
   - `tmux` and `xdotool`, which `task-cmd` can use.
 
