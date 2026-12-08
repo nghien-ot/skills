@@ -81,7 +81,7 @@ Every brief states:
 4. the proof required: paths, commands, focused error lines;
 5. the decision the result supports;
 6. the warm-start facts, plus an instruction to trust them unless contradicted;
-7. every path it must read, by absolute path: the files from the table above and the code or artifacts it works on;
+7. every path it must read, by absolute path: the files from the table above and the code or artifacts it works on, including every target and reference repo it will inspect (a repo you leave out is refused by the guard and the unit ends `blocked`), and its scratch dir `$TASK_WORKTREE/.tmp/scratch`;
 8. for any check that may report absence, a **positive control**: one expected-true finding from the same source and method;
 9. the `task-rules` Workspace rule.
 

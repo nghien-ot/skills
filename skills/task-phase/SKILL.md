@@ -11,7 +11,7 @@ You coordinate; every unit of work runs in its own sub-sessions. You run in the 
 
 ## Pacing
 
-You run under `/loop`, waiting as `SPAWNING.md` describes for a spawned session (`task_session.py wait-any <own>` between iterations). Each iteration, after `repair` and reading `SESSIONS.md`, close out the finished turns, then start every step of the loop below that is now due. End with the session-result block only at Finish.
+You run under `/loop`, waiting as `SPAWNING.md` describes for a spawned session (`task_session.py wait-any <own>` between iterations). Each iteration, after `repair` and reading `SESSIONS.md`, close out the finished turns, then start every step of the loop below that is now due. Never end a turn to wait: no `ScheduleWakeup`, no "waiting" reply. An idle prompt closes the session as `failed` and the wakeup never fires. Block in the foreground with `wait-any`. End with the session-result block only at Finish.
 
 ## Units
 
