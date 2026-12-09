@@ -129,7 +129,11 @@ class Policy:
     def evidence_root(self):
         if ".task-evidence/" in (self.prof.get("deny") or []) or not (self.taskdir and self.worktree):
             return None
-        slug = self.taskdir.rstrip("/").rpartition("/")[2].split("_", 2)[-1]
+        # the task slug is the task worktree's branch: its folder is `<tracking-repo>-<task-slug>`
+        repo = os.path.basename(real(os.environ.get("TASK_TRACKING_REPO") or "").rstrip("/"))
+        name = os.path.basename(self.worktree.rstrip("/"))
+        slug = name[len(repo) + 1:] if repo and name.startswith(repo + "-") else \
+            self.taskdir.rstrip("/").rpartition("/")[2].split("_", 2)[-1]
         return real(os.path.join(os.path.dirname(self.worktree), ".task-evidence", slug))
 
     def is_handed(self, path):
