@@ -212,7 +212,11 @@ def subagent_prompt_paths(payload):
     return prompt_paths(content if isinstance(content, str) else "", payload.get("cwd") or os.getcwd())
 
 
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^[ \t]*\2[ \t]*$", re.S | re.M)
+
+
 def bash_paths(command):
+    command = HEREDOC.sub(lambda m: m.group(0).split("\n", 1)[0] + "\n", command)  # a heredoc body is text, not path arguments
     if WINDOWS:
         command = command.replace("\\", "/")
     try:
