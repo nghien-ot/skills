@@ -230,21 +230,25 @@ def bash_paths(command):
     except ValueError:
         return
     segment = []
+    moved = False  # after a `cd`, a `../` token names a place the hook's own cwd cannot resolve
     for tok in tokens + [";"]:
         if tok in OPERATORS or set(tok) <= set(";&|()"):
-            yield from segment_paths(segment)
+            yield from segment_paths(segment, moved)
+            moved = moved or bool(segment) and norm(os.path.basename(segment[0])) == "cd"
             segment = []
         else:
             segment.append(tok)
 
 
-def segment_paths(seg):
+def segment_paths(seg, moved=False):
     while seg and "=" in seg[0] and not seg[0].startswith(("/", "-")):
         seg = seg[1:]
     if not seg or norm(os.path.basename(seg[0])).removesuffix(".exe") not in READERS:
         return
     for tok in seg[1:]:
         tok = tok.split("=", 1)[1] if tok.startswith("-") and "=" in tok else tok
+        if moved and tok.startswith("../"):
+            continue
         if (tok.startswith(("/", "~", "../")) or DRIVE.match(tok)) and not any(c.isspace() for c in tok):
             if os.path.exists(os.path.expanduser(tok)) and real(tok) != "/" and not DRIVE.fullmatch(real(tok)):
                 yield tok
