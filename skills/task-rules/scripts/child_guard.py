@@ -223,6 +223,7 @@ def bash_paths(command):
     command = HEREDOC.sub(lambda m: m.group(0).split("\n", 1)[0] + "\n", command)  # a heredoc body is text, not path arguments
     if WINDOWS:
         command = command.replace("\\", "/")
+    command = command.replace("\n", " ; ")  # a newline ends a command like `;`, so a `cd` on one line marks the next lines as moved
     try:
         lex = shlex.shlex(command, posix=True, punctuation_chars=True)
         lex.whitespace_split = True
