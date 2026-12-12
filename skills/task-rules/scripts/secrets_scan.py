@@ -8,8 +8,11 @@
 Prints one `SECRET: <where> <rule> <masked>` line per hit and exits 1, or prints `SECRETS: none` and exits 0.
 The match is masked in the output, so the scan itself never re-leaks the value.
 A line carrying `secrets-scan: allow` is skipped (a reviewed false positive). Extra patterns: one regex per line
-in the file named by TASK_SECRET_PATTERNS.
+in the file named by TASK_SECRET_PATTERNS. A repo may list generated files, one glob per line (repo-relative,
+`#` comments), in `.secrets-scan-allow` at its root: `staged` and `range` skip their lines. Only a human adds an
+entry, for a generated file whose reviewed hits are false positives and which must not be hand-edited.
 """
+import fnmatch
 import os
 import re
 import sys
@@ -86,7 +89,14 @@ def scan_files(paths, compiled):
     return hits
 
 
-def scan_diff(text, compiled):
+def allowed_paths(repo):
+    f = os.path.join(repo, ".secrets-scan-allow")
+    if not os.path.isfile(f):
+        return []
+    return [l.strip() for l in open(f, encoding="utf-8") if l.strip() and not l.lstrip().startswith("#")]
+
+
+def scan_diff(text, compiled, skip=()):
     hits, path, n = [], "?", 0
     for line in text.splitlines():
         if line.startswith("+++ "):
@@ -96,7 +106,8 @@ def scan_diff(text, compiled):
             n = int(m.group(1)) - 1 if m else 0
         elif line.startswith("+") and not line.startswith("+++"):
             n += 1
-            hits += scan_lines([(n, line[1:])], path, compiled)
+            if not any(fnmatch.fnmatch(path, g) for g in skip):
+                hits += scan_lines([(n, line[1:])], path, compiled)
         elif not line.startswith("-"):
             n += 1
     return hits
@@ -120,10 +131,10 @@ def main(argv):
         return check(scan_files(args, compiled))
     if cmd == "staged" and len(args) == 1:
         diff = run(["git", "-C", args[0], "diff", "--cached", "--no-color", "-U0"]).stdout
-        return check(scan_diff(diff, compiled))
+        return check(scan_diff(diff, compiled, allowed_paths(args[0])))
     if cmd == "range" and len(args) == 2:
         diff = run(["git", "-C", args[0], "diff", "--no-color", "-U0", args[1]]).stdout
-        return check(scan_diff(diff, compiled))
+        return check(scan_diff(diff, compiled, allowed_paths(args[0])))
     if cmd == "text":
         return check(scan_lines(enumerate(sys.stdin.read().splitlines(), 1), "stdin", compiled))
     usage(__doc__)
