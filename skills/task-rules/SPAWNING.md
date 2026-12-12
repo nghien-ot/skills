@@ -55,7 +55,7 @@ Context passes between sessions as a handoff. The parent runs `task_session.py h
 - what was done and its current state, tailored to what the next session will do;
 - open threads, and the working assumptions behind them;
 - pointers to the artifacts (files, branches, commits, MR URLs) instead of their content;
-- the files and task-rules references the next session should read first;
+- the files and task-rules references the next session should read first, and the absolute path of every read-only clone it checks cites or code against (the child guard allows only paths its prompt or a handed handoff names);
 - secrets redacted.
 
 ```sh

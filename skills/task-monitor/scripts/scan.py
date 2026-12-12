@@ -255,12 +255,13 @@ def main(argv):
         fb = next((i for i, ln in enumerate(text) if ln.strip() == "## Feedback"), None)
         if fb is not None:
             end = next((i for i in range(fb + 1, len(text)) if text[i].startswith("## ")), len(text))
-            prev = state["offsets"].get("TASK.md#feedback", end)
-            if end > prev:
-                new = [text[i].strip() for i in range(prev, end) if text[i].strip()]
+            body = end - fb - 1  # offsets count lines after the heading, so edits above it do not shift them
+            prev = state["offsets"].get("TASK.md#fbbody", body)
+            if body > prev:
+                new = [text[i].strip() for i in range(fb + 1 + prev, end) if text[i].strip()]
                 if any(not FEEDBACK_ROW.match(ln) for ln in new):
-                    emit("USER", "TASK.md", prev + 1, f"## Feedback lines {prev + 1}-{end}", f"fb{end}")
-            state["offsets"]["TASK.md#feedback"] = end
+                    emit("USER", "TASK.md", fb + 2 + prev, f"## Feedback lines {fb + 2 + prev}-{end}", f"fb{end}")
+            state["offsets"]["TASK.md#fbbody"] = body
     running = running or child_running(task)
     print(f"RUNNING: {str(running).lower()}")
 
