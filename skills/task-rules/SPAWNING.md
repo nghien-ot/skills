@@ -23,7 +23,7 @@ A child is a function call. Its input is its profile, its prompt, and the paths 
 - **Guard** (`child_guard.py`), a PreToolUse hook on Read, Grep, Glob, and Bash. The child reads its scope, the task worktree minus other tasks' folders, its own unit's paths in the tracking folder, the paths named in any prompt it was given, and the clones and worktrees it created with `task_git.py`; its subagents read only the paths named in their own brief. Method and skill files stay open to all.
 - **Reset.** Before a plain turn, `task_session.py` reads the child's context from its transcript and, past `TASK_RESET_TOKENS` (default 120000), starts a fresh session instead of resuming. Handoff and retry turns always resume. The state is on disk, so a fresh session continues from `SESSIONS.md`, `TASK.md`, and the phase report.
 
-A parent hands a child a fact as an absolute path in the prompt; that path, and everything under it, is the child's input.
+A parent hands a child a fact as an absolute path in the prompt; that path, and everything under it, is the child's input. Before briefing, list what the step must read beyond its scope: the code clone, the repo rule files, and each earlier unit's plan or discovery file the step builds on. Name each as an absolute path in the prompt, or read it yourself and pass the facts as a file. A child sent without them blocks on a guard refusal and writes nothing.
 
 ## Run a turn
 
