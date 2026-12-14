@@ -74,6 +74,9 @@ def real(p):
 
 
 def under(path, root):
+    if root.endswith("*"):  # a handed glob such as `...-P05*`: every sibling sharing the prefix
+        root = root.rstrip("*")
+        return len(root) > 1 and path.startswith(root)
     return bool(root) and (path == root or path.startswith(root.rstrip("/") + "/") or
                            (root.endswith("-") and path.startswith(root)))
 
