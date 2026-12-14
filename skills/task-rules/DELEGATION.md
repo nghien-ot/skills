@@ -26,6 +26,8 @@ Then:
 3. Use sequential waves only for real dependencies.
 4. Run waits and polling in background agents.
 
+A child session's turn ends only when its background agents have reported: a turn that ends while they run is recorded `abandoned` or `failed`, and a notification cannot wake it. Block on them with polling calls (see Waiting agents) until each result is in hand.
+
 Refresh the map when scope changes. Never run a track yourself that is already delegated. Your follow-up stays one narrow check, made to resolve a contradiction.
 
 **Enumerate, then fan out.** For the same judgement over many items (threads, files, call sites, jobs), list the items cheaply first, then shard them across agents: 5–8 small items or 1 large item per agent, all returning the same output shape. A shared code-host or chat token caps concurrency at about 5 agents, and every brief carries the retry-after rule.
