@@ -1,5 +1,7 @@
 # CI verification
 
+Read at `babysit-mr`'s review round, when checking, classifying, or retrying the MR's CI.
+
 CI runs in parallel with review rounds. Completing the round still needs the selected CI set fully classified and green, on the exact SHA.
 
 ## Selected set

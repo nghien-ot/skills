@@ -12,6 +12,7 @@
   paragraph-run   more than 3 paragraphs in a row with no table, list, diagram, heading, or tiles between them
 
   unrendered-diagram  a Mermaid block left as source: re-render with report_html.py, fixing the diagram's syntax
+  missing-image       a ```pair side whose image file was not found when the page was rendered
 
 It always prints a PROSE: line with the measured numbers.
 """
@@ -44,6 +45,8 @@ class Scan(HTMLParser):
             self.problems.append(f"external line {line}: <{tag}> {src}")
         if tag == "pre" and "mermaid-src" in a.get("class", ""):
             self.problems.append(f"unrendered-diagram line {line}: Mermaid left as source; re-render with report_html.py")
+        if tag == "div" and "missing" in a.get("class", "").split():
+            self.problems.append(f"missing-image line {line}: a pair image was not found at render time")
         if tag == "p":
             self.run += 1
             if self.run == 4:

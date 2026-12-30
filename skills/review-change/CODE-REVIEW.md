@@ -34,8 +34,8 @@ These apply even when the repo documents nothing. A documented repo standard alw
 Brief each subagent per `DELEGATION.md`, as an independent-review track blind to the worker's reasoning.
 
 - **Standards:** the diff command, the commit list, the standards files, and the smell baseline pasted in full. "Report, per file or hunk: (a) each violation of a documented standard, citing the file and rule; (b) each baseline smell, naming it and quoting the hunk. Mark documented breaches `hard` and smells `judgement`. Under 400 words."
-- **Spec:** the diff command, the commit list, and the spec path. "Report: (a) requirements missing or partial; (b) behaviour nobody asked for (scope creep); (c) requirements implemented wrongly. Quote the spec line for each. Under 400 words."
+- **Spec:** the diff command, the commit list, and the spec path. "Report: (a) requirements missing or partial; (b) behaviour nobody asked for (scope creep); (c) requirements implemented wrongly; (d) for code, an MR over the size or seam limits in `task-plan/BOUNDARIES.md`, or dead code (a helper, stub, or branch nothing in the MR calls), with the split it should take. Quote the spec line for each. Under 400 words."
 
 ## 4. Aggregate
 
-Put the two reports under `## Standards` and `## Spec`, lightly cleaned. End with a count per axis and the worst issue within each axis; never name a single winner across them.
+Put the two reports under `## Standards` and `## Spec`, lightly cleaned. End with a count per axis and the worst issue within each axis; never name a single winner across them. In a task-pipeline unit this file is a loop document under the `task-rules` cap (Loop documents), which counts the preamble and rulings too; compress each axis to its decisions, since the derivation stays in the log.

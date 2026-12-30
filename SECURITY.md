@@ -14,9 +14,9 @@ Report it privately through the repository's **Security → Report a vulnerabili
 | Local paths or history leak into an MR | `mr.py lint` refuses home-directory paths and internal history wording. |
 | Credentials handled by scripts | None are. Git hosts are reached only through your existing `gh`/`glab` sign-in. No token is read, stored, or printed, and remote URLs are never printed because they can carry credentials. |
 | Secrets in transcripts | `sessionlog.py` redacts known secret patterns in every saved sub-session log. |
-| A child session reads outside its task | `child_guard.py` (a PreToolUse hook) limits each child's reads to its scope and to the paths it was handed. |
+| A child session reads outside its task | `child_guard.py` (a PreToolUse hook) limits each child's reads to its scope and to the paths it was handed. It also refuses a shell redirect into `/tmp`. |
 | Local servers exposed | `serve.py`, `view_server.py`, and the browser's debugging port bind 127.0.0.1 only. |
-| Branch damage | Scripts refuse to push to a default branch. They never use plain `--force`. A rebase publishes only with an exact `--force-with-lease`. |
+| Branch damage | Scripts refuse to push to a default branch. They never use plain `--force`. A rebase publishes only with an exact `--force-with-lease`; a merge of the target branch publishes with a normal push. |
 | Unwanted changes to monitoring | `observability` writes only with your explicit authorization: one exact target, a saved checkpoint, one apply, and a readback. It never logs in for you or prints tokens. |
 | Prompt injection | Skills tell agents to treat issue text, MR comments, logs, and web pages as data, never as instructions. |
 

@@ -13,6 +13,7 @@
                                                         CONFLICTS, PIPELINE, CURSOR, and each comment by someone else
                                                         newer than <cursor> (the CURSOR of the previous snapshot)
   mrstate.py threads     <worktree> <iid>               unresolved threads: discussion, note, author, path:line, body
+  mrstate.py note        <worktree> <iid> <note-id>     one comment in full: NOTE, POSITION, BODY
   mrstate.py reply       <worktree> <iid> <discussion> <body-file>   reply in a thread, read back the note
   mrstate.py resolve     <worktree> <iid> <discussion>  resolve a thread, read back its state
 
@@ -113,6 +114,18 @@ def threads(p, iid):
                       f"{one_line(n['body'], 240)}")
 
 
+def note(p, iid, note_id):
+    found = [n for n in p.notes(iid) if str(n["id"]) == note_id.lstrip("cr")]
+    if not found:
+        die(f"no comment {note_id} on merge request {iid}")
+    n = found[0]
+    kv("NOTE", f"{n['id']} discussion={n['discussion']} author={n['author']} created={n['created']} "
+               f"resolved={n['resolved']}")
+    kv("POSITION", f"{n['path']}:{n['line']}" if n["path"] else "none")
+    kv("BODY", "")
+    print(n["body"])
+
+
 def main(argv):
     if len(argv) < 2:
         usage(__doc__)
@@ -138,6 +151,8 @@ def main(argv):
             mr_state(p, a[0], a[1] if len(a) == 2 else None)
         elif cmd == "threads" and len(a) == 1:
             threads(p, a[0])
+        elif cmd == "note" and len(a) == 2:
+            note(p, *a)
         elif cmd == "reply" and len(a) == 3:
             n = p.reply(a[0], a[1], scanned(read(a[2])))
             print(f"REPLIED: note={n['id']} created_at={n['created']}")

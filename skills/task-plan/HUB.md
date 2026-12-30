@@ -1,6 +1,8 @@
 # PLAN.md hub
 
-`PLAN.md` is the one document the user reads to approve direction. It stays lean; detail lives in appendices next to it. A plan is one spec with one MR unit per repo it touches (see [`BOUNDARIES.md`](BOUNDARIES.md)).
+Read at `task-plan` step 4, when writing or revising `PLAN.md`.
+
+`PLAN.md` is the one document the user reads to approve direction. It stays lean; detail lives in appendices next to it. A plan is one scope: one spec, shipped as one or more small MRs (see [`BOUNDARIES.md`](BOUNDARIES.md)).
 
 ## Shape
 
@@ -10,12 +12,12 @@
   2. `## Decisions needed`: table below.
   3. `## Problem statement`, `## Goal`, `## Non-goals`.
   4. `## Approach`: the chosen approach and why, each rejected approach in one line.
-  5. `## Target architecture`: changes per repo and module; a diagram where a flow or dependency needs one.
+  5. `## Target architecture`: changes per repo and module, with diagrams per **Diagrams** below. For an integration, name the HTTP transport apart from the server-state layer (a REST client versus a query or cache library), with query identity, retry, cancellation, and stale-data behaviour where they matter.
   6. `## Test seams`: each with what it catches and what it misses.
-  7. `## MR units`: one row per repo, with its seam inventory and file estimate; `## Follow-up units` when `BOUNDARIES.md` finds more units within a repo.
+  7. `## MR units`: one row per MR, with its seam and size estimate, per `BOUNDARIES.md`.
   8. `## UI scope`: only for a rendered surface, per [`UI.md`](UI.md).
   9. `## Risks`: per [`RISKS.md`](RISKS.md).
-  10. `## Rollout and rollback`, `## Depends on` (plan ID plus one line each), `## Tried and ruled out`.
+  10. `## Rollout and rollback`, `## Depends on` (each scope your `SCOPES.md` row depends on, with the contract that row fixes, one line each), `## Tried and ruled out`.
   11. `## Needs human`, `## Appendix index`, `## References` (table: source, how it informs the plan; normative or reference-only).
 
 ## IDs
@@ -39,6 +41,15 @@ A table of 3–5 decision groups, split when a row would mix statuses. Define th
 | 🔴 | ambiguous, needs the user | a `blocking` needs-human item |
 
 Columns: `ID` (marker first), `Decision`, `Recommended`, `Consequence`, `Context`. The `## Needs human` lines are the single source for 🟡 and 🔴 rows, and `TASK.md` for 🟢 rows; the table renders them and never restates them. Each 🟡 and 🔴 row ends with a link `[Context](APPENDIX-<L>-DECISIONS.md#dec3)` to a short `### DEC3` heading: what the code does today, why the decision arises, and what each answer costs. A decision with several options or unverified premises gets its own `APPENDIX-<L>-DEC<n>-<slug>.md`.
+
+## Diagrams
+
+One to three small Mermaid diagrams, each beside the decision it explains, following the `mermaid-diagram` skill. A single-file or single-layer plan has none.
+
+- Open each with one plain sentence naming the question it answers.
+- Match the type to the question: a sequence diagram for request order, a component or data-flow diagram for ownership, a dependency flowchart only for a real implementation gate.
+- At most about six participants with short plain labels; conditions, exceptions, and file paths go in the prose under it.
+- Each one shows a decision, trade-off, or boundary; a task table, a full schema, or a decorative overview stays out.
 
 ## Appendices
 

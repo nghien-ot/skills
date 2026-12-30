@@ -50,13 +50,13 @@ task-orchestrate            the main session: gates, phase order, finish
        ├─ task-discover     map every issue, decide nothing      (discover)
        ├─ task-plan         PLAN.md + SPEC.md + TEST-PLAN.md      (plan)
        └─ task-implement    one spec, test-first, its own branch  (implement)
-            └─ review-change → test-change → raise-mr → babysit-mr → receive-review
+            └─ test-change → raise-mr → review-change → receive-review → babysit-mr
 ```
 
 - A **tracking repo** holds the task record. The code lives in per-spec worktrees cloned next to it.
 - Each task gets one branch and one worktree.
 - A **unit** is one discovery, one plan, or one spec. It is a set of paths, tagged at HEAD, so its review is a diff limited to those paths.
-- Each phase runs its units through a loop with a round cap, then writes a report.
+- Each phase runs its units through a loop until its last step passes or a decision needs you, then writes a report.
 
 You are asked through `hitl` at these points:
 
@@ -70,8 +70,9 @@ You are asked through `hitl` at these points:
 | Skill | Behavior |
 |-------|----------|
 | [`task-orchestrate`](skills/task-orchestrate/README.md) | Entry point. Runs setup, agrees the test method, runs discover → plan → implement in sub-sessions, owns the gates, the final report, and `finish`. |
-| [`task-phase`](skills/task-phase/README.md) | Coordinates one phase. Loops each unit through work, review, test, MR, babysit, and receive-review up to a round cap, then writes the phase report. |
+| [`task-phase`](skills/task-phase/README.md) | Coordinates one phase. Loops each unit through work, review, test, MR, babysit, and receive-review until it passes or needs your decision, then writes the phase report. |
 | [`task-rules`](skills/task-rules/README.md) | The shared rules (security first), method files, and scripts: sessions, git, provider, secrets scan, evidence, browser, reports. Every pipeline session loads it. |
+| [`spawn-session`](skills/spawn-session/README.md) | Starts, messages, and waits on other Claude sessions: `SendMessage` between sessions, main sessions in the background after your yes, and tracked pipeline children with scopes, handoffs, and close-out rules. |
 | [`task-discover`](skills/task-discover/README.md) | Maps every issue with evidence and sweeps for anything missed. It decides nothing. |
 | [`task-plan`](skills/task-plan/README.md) | Turns one discovery into a plan hub, a spec, and an evaluated test plan, then checks them mechanically with `verify_plan.py`. |
 | [`task-implement`](skills/task-implement/README.md) | Implements one spec test-first in its own code worktree and branch. |
@@ -84,6 +85,10 @@ You are asked through `hitl` at these points:
 | [`task-monitor`](skills/task-monitor/README.md) | Optional. Watches a running phase and improves the pipeline skills while it runs, with locked, secret-scanned commits. |
 | [`task-ask`](skills/task-ask/README.md) | Answers a question from a task's own record (`list_tasks.py` lists the tasks). |
 | [`task-cmd`](skills/task-cmd/README.md) | Lets you pick a task and an action, then runs that action in a fresh session (`relaunch.py`). |
+| [`service-log-correlation`](skills/service-log-correlation/README.md) | Companion. Follows one request, job, or failure across services through their logs, and names the first place it broke. |
+| [`unknown-concept-research`](skills/unknown-concept-research/README.md) | Companion. Finds what an unknown internal term, tool, or team means from sources, instead of guessing. |
+| [`one-pager-security`](skills/one-pager-security/README.md) | Writes a one-page summary of a security initiative for its reviewers. The pipeline runs it at the end of the plan phase. |
+| [`skill-management`](skills/skill-management/README.md) | Rules for creating, revising, reviewing, and pruning a skill. `task-monitor` loads it before it edits one. |
 | [`observability`](skills/observability/README.md) | Companion. Reads metrics, logs, traces, monitors, and dashboards through your vendor's CLI (`OBS_CLI`). Reads first; every write is authorized, checkpointed, applied once, and read back. |
 | [`mermaid-diagram`](skills/mermaid-diagram/README.md) | Companion. Keeps Mermaid diagrams small and renderable; `mermaid_check.py` finds semicolons and punctuation that break the parser. |
 | [`writing-design-spec`](skills/writing-design-spec/README.md) | Companion. Turns a design-tool file, mockup, or rendered page into an evidence-linked UI spec, with a scope gate and a frozen visual reference. |

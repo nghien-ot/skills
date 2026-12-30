@@ -1,5 +1,7 @@
 # Design vocabulary
 
+Read when designing an approach, placing seams, or writing or reviewing a spec.
+
 Use these terms when designing an approach, placing seams, and writing a spec, so plans, specs, and reviews mean the same thing.
 
 - **Module:** anything with an interface and an implementation, at any scale (function, class, package, slice).

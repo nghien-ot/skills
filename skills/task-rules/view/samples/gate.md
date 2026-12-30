@@ -40,11 +40,11 @@ Approve plan gate
 reply: approve
 requires: P03
 Irreversible: starts implement for P01–P05. Unlocks once P03 is called.
-command: /task-orchestrate <task-dir> approve
+command: /task-orchestrate /Users/you/works/tasks/oauth-code-leak approve
 ```
 
 ```evidence
-Leak confirmed in production traffic | 235,646 views carry `code=` in `view.referrer` (30 d, prod)
+Leak confirmed in production traffic | 12,345 views carry `code=` in `view.referrer` (30 d, prod)
 Discovery behind P03 | `discover/D04.md#evidence`
 Gateway seam for option a | `gateway/router.go:212@9f3c1ab`
 Uncovered discovery | 1 of 12 waits on the P05 data owner
@@ -58,7 +58,7 @@ Uncovered discovery | 1 of 12 waits on the P05 data owner
 | P02 | Rotate leaked client secrets | 3 clients, 0 downtime with dual keys | low | done |
 | P03 | Redirect handling in web app | 2 viable seams, decision open | high | blocked |
 | P04 | Referrer-Policy header | `strict-origin` on 7 of 7 entry pages | low | done |
-| P05 | Purge historic view logs | 235,646 rows, owner unconfirmed | high | pending |
+| P05 | Purge historic view logs | 12,345 rows, owner unconfirmed | high | pending |
 
 ### P03 - Redirect handling in web app
 
@@ -71,4 +71,4 @@ Uncovered discovery | 1 of 12 waits on the P05 data owner
 
 | Fact | Evidence |
 |------|----------|
-| 235,646 rows hold `code=` in `view.referrer` | query in `discover/D04.md#query` |
+| 12,345 rows hold `code=` in `view.referrer` | query in `discover/D04.md#query` |

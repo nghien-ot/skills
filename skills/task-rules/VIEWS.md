@@ -5,11 +5,11 @@ A **view** is one HTML page for anything with shape that you would otherwise pri
 ## The loop
 
 1. Write `<task-dir>/views/<name>.md`, or the phase's `REPORT.md`. Use the first screen for the verdict, the numbers, and the choice.
-2. Render it with `<task-rules>/scripts/report_html.py <file>.md`, then check it with `<task-rules>/scripts/verify_report.py <file>.html`. Done when the check prints `VERIFIED: clean`.
+2. Render it with `py3 <task-rules>/scripts/report_html.py <file>.md`, then check it with `py3 <task-rules>/scripts/verify_report.py <file>.html`. Done when the check prints `VERIFIED: clean`.
 3. Serve it with `py3 <task-rules>/scripts/serve.py <file>.html`. Give the printed `http://127.0.0.1:...` URL, then the file's absolute path. Serving also clears the page's old answers.
 4. When the page has `options` or a `gate` block, ask the same thing through the `hitl` skill as well: one `--spec` field per options block (its `KEY` as the field key, the same option ids, the `recommended` mark), the gate as an `approval`, and the evidence links the page cites. Then run both `hitl wait --session <SESSION>` and `py3 <task-rules>/scripts/serve.py wait <file>.html` in the background, and end your turn.
    - Either wait's stdout is the user's reply in the same `KEY: id` and `note:` lines, as if they had typed it. A reply typed in the terminal counts the same.
-   - When the answer came from the page or the terminal, close the HITL question with `hitl resolve <id> --reply "<the reply>"`. A wait left running costs nothing.
+   - When the answer came from the page or the terminal, close the chat question with `hitl resolve <id> --reply "<the reply>"`. A wait left running costs nothing.
 
 Done when the user has the URL, and a page that asks for something has its `hitl` question posted and both waits running.
 
@@ -22,6 +22,7 @@ Done when the user has the URL, and a page that asks for something has its `hitl
 | ` ```options KEY ` | `id: title`, then indented lines: body text, `label: value` facts, `recommended: reason` | option tickets side by side; calling one adds `KEY: id` to the reply. Mark at most one `recommended`; nothing is pre-selected |
 | ` ```gate ` | first line is the button label, then `reply: <text>`, `requires: KEY [KEY]`, `command: <full command>`, and note lines | the irreversible action. It stays locked until every `requires` key is called; calling it adds its reply line |
 | ` ```evidence ` | `fact \| pointer` | the right margin, beside the contents |
+| ` ```pair ` | `design.png \| build.png \| caption`, paths relative to the view | the two images side by side, embedded at full size, each linked to its full-size file; a missing file fails `verify_report.py` |
 | `### D06 - title` | a unit heading | a collapsed ticket whose rail ticket and `#d06` URL open it |
 
 A table cell that holds only a status or severity word becomes a stamp. A table with 8 or more rows gets a filter.

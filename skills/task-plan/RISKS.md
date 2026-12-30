@@ -4,7 +4,7 @@ Two tables in one plan unit, written by `task-plan`: the risk register in `PLAN.
 
 ## Risk register (`PLAN.md`, `## Risks`)
 
-Find risks by walking the chosen approach, not by brainstorming: each changed module, each seam, each dependency on another plan, the rollout, the data, and each security finding in the discovery. Also add the risk of the change failing to fix the issue.
+Find risks by walking the chosen approach, not by brainstorming: each changed module, each seam, each dependency on another plan, the rollout, the data, and each security finding in the discovery. Also add the risk of the change failing to fix the issue. For an action made of several writes, ask at each point between two writes what is already saved, what the user is told, and what a second attempt does, both from the same screen and after closing, reopening, or leaving it. For an action whose reply can be slow, ask what a late success and a late failure each do to the screen the user is on by then, including the same screen for another record with unsaved input, and which earlier message is still showing when a retry finishes. For a form, compare every combination of filled and empty fields the screen lets the user send with what the server's validation accepts; when the form reuses part of another screen, carry over that screen's checks too.
 
 | ID | Risk | Likelihood | Impact | Early signal | Mitigation | Kind | Proved by | Residual | Status |
 |----|------|------------|--------|--------------|------------|------|-----------|----------|--------|

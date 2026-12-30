@@ -1,6 +1,6 @@
 # Standalone mode
 
-`raise-mr`, `babysit-mr`, `review-change`, `receive-review`, and `test-change` serve the task pipeline and also run on their own. A skill runs **standalone** when its input names no task folder (a folder holding `TASK.md`). It then does the same steps on the user's current change. Its `SKILL.md` stays the source of truth for the work; this file says what stands in for the task folder, and each skill's `## Standalone` section adds what is particular to it.
+`raise-mr`, `babysit-mr`, `review-change`, `test-change`, and `one-pager-security` serve the task pipeline and also run on their own; `receive-review` runs only on its own. A skill runs **standalone** when its input names no task folder (a folder holding `TASK.md`). It then does the same steps on the user's current change. Its `SKILL.md` stays the source of truth for the work; this file says what stands in for the task folder, and each skill's `## Standalone` section adds what is particular to it.
 
 ## The change
 
@@ -24,7 +24,7 @@ The workspace is never committed. Code changes are committed on the change's bra
 - **Test method:** with no `Test method` decision, agree one with the user per `TEST-METHOD.md` before capturing evidence, and keep it as `TEST-METHOD.md` in the workspace so the next run reuses it.
 - **Browser:** read `TEST-METHOD.md` before the first browser action of any step, a probe, smoke check, or evidence capture alike, and drive the browser through `browser.py` as it says.
 - **Sub-sessions** a step would spawn become subagents (Agent tool).
-- **Images** still go through `look.py`.
+- **Images** still go through `look.py` when the image guard is installed.
 
 ## Ending
 

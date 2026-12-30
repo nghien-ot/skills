@@ -13,6 +13,8 @@ Errors, which the plan must fix before its review:
   group-over-limit     the `## Decisions needed` table has more than 5 groups
   us-without-scenario  a US in SPEC.md that TEST-PLAN.md never mentions
   ac-without-scenario  an AC in SPEC.md that TEST-PLAN.md never mentions
+  rk-proved-by         a risk register `Proved by` cell that names no scenario of
+                       `TEST-PLAN.md`, no monitor, and no rollback step (RISKS.md)
 
 Warnings, printed as counts and not failing the check:
 
@@ -38,6 +40,7 @@ SKILLS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 CITE = re.compile(r"`((?:[A-Za-z0-9_.@-]+/)*[A-Za-z0-9_.@-]+\.(?:md|ts|tsx|js|jsx|mjs|cjs|json|yml|yaml|sh|py|html))(?::(\d+(?:\s*[,、]\s*\d+)*)(?:[-–](\d+))?)?`")
 ID_KINDS = ("AC", "RK", "TS", "DEC", "US")
 DEF_LINE = re.compile(r"^\s*(?:\||#{2,5}\s)")
+RK_ROW = re.compile(r"^\|\s*\**RK\d+\b")
 
 
 def roots(taskdir, unitdir):
@@ -109,6 +112,67 @@ def locate(tgt, files, unitdir, rootlist, index):
         return os.path.join(unitdir, tgt)
     hits = index.get(os.path.basename(tgt))
     return hits[0] if hits else None
+
+
+def cells(line):
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def scenario_ids(files):
+    """The scenario ids TEST-PLAN.md defines, read from its scenario-strength table."""
+    ids = set()
+    inside = False
+    for line in (files.get("TEST-PLAN.md") or []):
+        row = cells(line)
+        if not row:
+            continue
+        if not inside:
+            if row[0].lower() == "scenario" and "proves" in [c.lower() for c in row]:
+                inside = True
+            continue
+        if not line.startswith("|"):
+            break
+        ids.update(re.findall(r"[A-Z]{1,3}\d+", row[0]))
+    return ids
+
+
+def proved_by(files):
+    """RISKS.md: each register row's `Proved by` resolves to a scenario, a monitor, or a rollback step.
+
+    A bare decision id is not a proof, and neither is a cross-reference to an appendix: both cost a
+    review round.
+    """
+    ids = scenario_ids(files)
+    if not ids:
+        return []
+    pat = re.compile(r"\b(?:" + "|".join(sorted(ids)) + r")\b")
+    out = []
+    for name, lines in sorted(files.items()):
+        idx = None
+        for line in lines:
+            heads = [c.lower() for c in cells(line)]
+            if "id" in heads and "proved by" in heads:
+                idx = heads.index("proved by")
+                break
+        if idx is None:
+            continue
+        for i, line in enumerate(lines, 1):
+            if not RK_ROW.match(line):
+                continue
+            row = cells(line)
+            if idx >= len(row):
+                continue
+            cell = row[idx]
+            if not cell.strip("\u2014-\u2013 "):
+                continue
+            low = cell.lower()
+            if "monitor" in low or "rollback" in low or "not testable" in low:
+                continue
+            if pat.search(cell):
+                continue
+            out.append(f"rk-proved-by {name}:{i} {row[0].strip('*')} `Proved by` is `{cell[:60]}`; "
+                       "RISKS.md wants a scenario named in TEST-PLAN.md, a monitor, or a rollback step")
+    return out
 
 
 def check(unitdir, taskdir, rootlist, index, quiet, warn_list):
@@ -200,6 +264,8 @@ def check(unitdir, taskdir, rootlist, index, quiet, warn_list):
             miss = [i for i in ids if i not in tptext]
             if miss:
                 problems.append(f"{label} {', '.join(miss[:10])}")
+
+    problems += proved_by(files)
 
     print(f"FILES: {len(files)}")
     print(f"FINDINGS: {len(problems)}")

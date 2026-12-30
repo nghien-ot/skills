@@ -1,6 +1,6 @@
 # Diagnosing broken behaviour
 
-Use this for a bug, a failure, or a performance regression. Discover runs phases 1–2 only, because reproducing an issue is mapping it. The implement and receive-review sessions run phases 3–6 when they fix it.
+Use this for a bug, a failure, or a performance regression. Discover runs phases 1–2 only, because reproducing an issue is mapping it. The implement session runs phases 3–6 when it fixes it, in its first round or a fix round.
 
 Redact every secret in the commands, output, and artifacts you show (`<REDACTED>`). Build loops against environment variables, so credentials stay out of what you show.
 
@@ -40,4 +40,4 @@ Turn the minimal repro into a failing test at a seam that exercises the real bug
 
 ## 6. Clean up
 
-The original loop no longer reproduces the bug, the regression test passes (or the missing seam is documented), and a grep for the debug prefix comes back empty. State the confirmed hypothesis in the commit message.
+The original loop no longer reproduces the bug, the regression test passes (or the missing seam is documented), a grep for the debug prefix comes back empty, `browser.py close` has closed any tab the loop opened, and `docker ps` shows no container left running from the loop. State the confirmed hypothesis in the commit message.

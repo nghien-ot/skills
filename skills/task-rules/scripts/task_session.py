@@ -1,6 +1,11 @@
 """Spawn, resume, and track claude sub-sessions for the task pipeline, on Linux, macOS, and Windows.
 
-  task_session.py run      <own> <child> <scope> <prompt>   run the child's next turn (blocks; launch it in the background)
+  task_session.py run      <own> <child> <scope> <prompt> [auto|keep|fresh]
+                                                            run the child's next turn (blocks; launch it in the
+                                                            background). auto (default) resumes, and resets a child past
+                                                            TASK_RESET_TOKENS unless it is a scope role (plan-P<NN>-*,
+                                                            implement-P<NN>-*); keep always resumes; fresh starts a new
+                                                            session under the same name
   task_session.py handoff  <own> <child> <scope> <purpose>  run a handoff turn; the doc lands in <own>/handoffs/
   task_session.py wait     <own>                            block until no child of <own> is running
   task_session.py wait-any <own> [seconds]                  block until a child turn of <own> ends (prints ENDED lines,
@@ -58,7 +63,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ptyhost
-from tasklib import (WINDOWS, config_path, die, kill_pid, main_checkout, pid_alive, posix, read, real, setting, spawn_detached,
+from tasklib import (WINDOWS, config_path, die, kill_pid, main_checkout, workspace_root, pid_alive, posix, read, real, setting, spawn_detached,
                      toplevel, usage, write)
 
 HERE = Path(__file__).resolve().parent
@@ -234,13 +239,24 @@ def validate_scope(own, scope):
     top = toplevel(scope)
     if not top:
         die(f"scope is not inside a git worktree: {scope}")
-    root = os.path.dirname(main_checkout(own))
-    if not (os.path.normcase(real(top)) + "/").startswith(os.path.normcase(real(root)) + "/") or same(top, root):
+    mc = main_checkout(own)
+    root = workspace_root(own)
+    t, r = os.path.normcase(real(top)), os.path.normcase(real(root))
+    inside = os.path.commonpath([t, r]) == r and not same(top, root)
+    if not (inside or same(top, mc) or os.path.commonpath([t, os.path.normcase(real(os.path.dirname(mc)))]) == os.path.normcase(real(os.path.dirname(mc)))):
         die(f"scope is outside the workspace {root}: {scope}")
 
 
 def same(a, b):
     return os.path.normcase(real(a)) == os.path.normcase(real(b))
+
+
+def has_step(c, step):
+    return c.endswith(f"-{step}") or f"-{step}-" in c
+
+
+def scope_role(c):
+    return bool(re.match(r"^(?:plan|implement)-P[^-]*-", c))
 
 
 def child_profile(c):
@@ -252,17 +268,17 @@ def child_profile(c):
         return "coordinator"
     if c.startswith(("one-pager-", "ask-")):
         return "orchestrator"
-    if "-work-" in c or "-receive-review-" in c:
+    if "-receive-review-" in c or has_step(c, "work"):
         return "work"
-    if "-review-" in c:
+    if has_step(c, "review"):
         return "review"
-    if "-test-" in c:
+    if has_step(c, "test"):
         return "test"
     if c.startswith("mr-watch-"):
         return "babysit"
-    if "-raise-" in c or "-mr-" in c:
+    if has_step(c, "raise") or has_step(c, "mr"):
         return "raise-mr"
-    if "-babysit-" in c:
+    if has_step(c, "babysit"):
         return "babysit"
     return "work"
 
@@ -300,6 +316,16 @@ def plan_dir(t, n):
     return g[0] if g and g[0].is_dir() else None
 
 
+def scope_discoveries(t, n):
+    scopes = Path(t, "discover", "SCOPES.md")
+    if not scopes.is_file():
+        return []
+    ids = set()
+    for row in re.findall(rf"^\|\s*P{n}\s*\|.*$", read(scopes), re.M):
+        ids.update(re.findall(r"\bD[0-9][0-9]\b", row))
+    return [posix(scopes)] + [posix(f) for i in sorted(ids) for f in sorted(Path(t, "discover").glob(f"{i}-*.md"))]
+
+
 def plan_discoveries(t, d):
     if not d:
         return []
@@ -316,12 +342,12 @@ def unit_paths(t, u):
     if u.startswith("plan-P"):
         p = u[len("plan-P"):]
         return [f"{t}/plans/P{p}-*", f"{t}/plans/reviews/{u}-*", f"{t}/discover/D{p}-*",
-                f"{t}/discover/OUT-OF-SCOPE.md"] + plan_discoveries(t, plan_dir(t, p))
+                f"{t}/discover/OUT-OF-SCOPE.md"] + scope_discoveries(t, p) + plan_discoveries(t, plan_dir(t, p))
     if u.startswith("implement-P"):
         p = u[len("implement-P"):]
         return [f"{t}/implementation/P{p}-*", f"{t}/implementation/tests/{u}-*", f"{t}/implementation/mr/{u}-*",
                 f"{t}/implementation/reviews/{u}-*", f"{t}/plans/P{p}-*", f"{t}/discover/D{p}-*",
-                f"{t}/discover/OUT-OF-SCOPE.md"] + plan_discoveries(t, plan_dir(t, p))
+                f"{t}/discover/OUT-OF-SCOPE.md"] + scope_discoveries(t, p) + plan_discoveries(t, plan_dir(t, p))
     if u.startswith("one-pager"):
         return [f"{t}/plans/ONE-PAGER.*"]
     return []
@@ -626,7 +652,7 @@ def turn_once(own, child, scope, prompt, how="auto"):
         if how == "fresh":
             sid, mode = new_id(idf), "new"
         tp = load_json(sd / f"{child}.ready.json").get("transcript_path")
-        if how == "auto" and tp and not window_alive(own, child):
+        if how == "auto" and tp and not scope_role(child) and not window_alive(own, child):
             r = subprocess.run([sys.executable, "-I", str(HERE / "child_context.py"), tp], capture_output=True, text=True, encoding="utf-8", errors="replace")
             try:
                 ctx = int((r.stdout or "0").strip() or 0)
@@ -925,10 +951,21 @@ def route_cmd(child):
     print(f"MODEL: {child_model()}")
 
 
+def demangle(text):
+    """Undo Git Bash (MSYS) argument conversion on Windows: a prompt starting with `/loop` arrives as
+    `C:/Program Files/Git/loop`, and `/e/works/...` paths stay MSYS-style. Restore both."""
+    if not WINDOWS or not text:
+        return text
+    text = re.sub(r"(^|\s)[A-Za-z]:/(?:Program Files/Git|msys64)(?:/usr)?(?=/[\w:-]+(?:\s|$))", r"\1", text)
+    return re.sub(r"(^|[\s\"'=(])/([A-Za-z])/", lambda m: f"{m.group(1)}{m.group(2).upper()}:/", text)
+
+
 def main(argv):
     if not argv:
         usage(__doc__)
     cmd, a = argv[0], argv[1:]
+    if cmd in ("run", "handoff") and len(a) >= 4:
+        a = a[:3] + [demangle(a[3])] + a[4:]
     if cmd == "run" and len(a) in (4, 5):
         run(*a)
     elif cmd == "handoff" and len(a) == 4:

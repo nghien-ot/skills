@@ -1,9 +1,12 @@
 """The round-start rebase contract (REBASE.md) as commands, for one code worktree. Plain git: works on any provider.
 
-  rebase.py start   <worktree> <target-branch>      verify, fetch, rebase; prints PRE/TARGET and one of
-                                                    REBASE_PRODUCED_NO_CHANGE, REBASED <new-sha>,
-                                                    CONFLICT <paths> (rebase left paused)
-  rebase.py publish <worktree> <pre-sha>            after a clean rebase: exact-lease push and readback
+  rebase.py start   <worktree> <target-branch> [--merge]
+                                                    verify, fetch, rebase; prints PRE/TARGET and one of
+                                                    REBASE_PRODUCED_NO_CHANGE, REBASED: <new-sha>,
+                                                    CONFLICT <paths> (rebase left paused).
+                                                    --merge merges the target in instead of rebasing: MERGED: <new-sha>
+  rebase.py publish <worktree> <pre-sha>            after a clean rebase or merge: push and readback. A normal push
+                                                    when <pre-sha> is an ancestor of HEAD, else an exact lease
   rebase.py compare <worktree> <old-base> <old-sha> <new-base>
                                                     UNIT_COMMITS unchanged|changed (range-diff) and
                                                     TARGET_TOUCHED yes|no (target moved in files the unit touches)
@@ -24,7 +27,7 @@ def fail(code, msg):
     sys.exit(code)
 
 
-def start(wt, target):
+def start(wt, target, merge=False):
     rem, branch = remote_name(), current_branch(wt)
     if not branch:
         fail(4, "UNEXPECTED_REMOTE_HISTORY: detached HEAD")
@@ -37,13 +40,19 @@ def start(wt, target):
         fail(4, f"UNEXPECTED_REMOTE_HISTORY: local {pre} != {rem}/{branch}")
     kv("PRE", pre)
     kv("TARGET", f"{target} {git('-C', wt, 'rev-parse', f'{rem}/{target}')}")
-    if not git_ok("-C", wt, "rebase", "--quiet", f"{rem}/{target}"):
+    step = "merge" if merge else "rebase"
+    args = (["merge", "--quiet", "--no-edit", "-m", f"[ai-assisted] Merge {target} into {branch}"] if merge
+            else ["rebase", "--quiet"])
+    if not git_ok("-C", wt, *args, f"{rem}/{target}"):
         paths = git("-C", wt, "diff", "--name-only", "--diff-filter=U", check=False).split()
+        if not paths:
+            fail(1, f"git {step} failed without a conflict; run it in the worktree to see why")
         kv("CONFLICT", " ".join(paths))
-        print("Resolve only unambiguous conflicts, then: git add <paths> && git rebase --continue; or git rebase --abort")
+        print(f"Resolve only unambiguous conflicts, then: git add <paths> && "
+              f"{'git commit --no-edit' if merge else 'git rebase --continue'}; or git {step} --abort")
         sys.exit(3)
     new = git("-C", wt, "rev-parse", "HEAD")
-    print("REBASE_PRODUCED_NO_CHANGE" if new == pre else f"REBASED: {new}")
+    print("REBASE_PRODUCED_NO_CHANGE" if new == pre else f"{'MERGED' if merge else 'REBASED'}: {new}")
 
 
 def publish(wt, pre):
@@ -51,6 +60,8 @@ def publish(wt, pre):
     gd = Path(git("-C", wt, "rev-parse", "--absolute-git-dir"))
     if (gd / "rebase-merge").is_dir() or (gd / "rebase-apply").is_dir():
         fail(1, "rebase still in progress")
+    if (gd / "MERGE_HEAD").exists():
+        fail(1, "merge still in progress")
     if git("-C", wt, "status", "--porcelain"):
         fail(1, "working tree not clean")
     head = git("-C", wt, "rev-parse", "HEAD")
@@ -60,9 +71,10 @@ def publish(wt, pre):
     git("-C", wt, "fetch", "--quiet", rem, branch)
     if git("-C", wt, "rev-parse", f"{rem}/{branch}") != pre:
         fail(4, f"UNEXPECTED_REMOTE_HISTORY: remote moved from {pre}")
-    if not git_ok("-C", wt, "push", "--quiet", f"--force-with-lease=refs/heads/{branch}:{pre}", rem,
-                  f"HEAD:refs/heads/{branch}"):
-        fail(5, "REBASE_PUBLICATION_UNVERIFIED: lease push rejected")
+    forward = git_ok("-C", wt, "merge-base", "--is-ancestor", pre, "HEAD")
+    lease = [] if forward else [f"--force-with-lease=refs/heads/{branch}:{pre}"]
+    if not git_ok("-C", wt, "push", "--quiet", *lease, rem, f"HEAD:refs/heads/{branch}"):
+        fail(5, f"REBASE_PUBLICATION_UNVERIFIED: {'push' if forward else 'lease push'} rejected")
     git("-C", wt, "fetch", "--quiet", rem, branch)
     if git("-C", wt, "rev-parse", f"{rem}/{branch}") != head:
         fail(5, f"REBASE_PUBLICATION_UNVERIFIED: remote != {head}")
@@ -95,6 +107,8 @@ def main(argv):
         fail(1, f"no such worktree {a[0]}")
     if cmd == "start" and len(a) == 2:
         start(*a)
+    elif cmd == "start" and len(a) == 3 and a[2] == "--merge":
+        start(a[0], a[1], merge=True)
     elif cmd == "publish" and len(a) == 2:
         publish(*a)
     elif cmd == "compare" and len(a) == 4:

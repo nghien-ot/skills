@@ -1,6 +1,6 @@
 ---
 name: mermaid-diagram
-description: Mermaid diagrams that stay small and always render. Use when creating, reviewing, or editing a Mermaid diagram in any document or report.
+description: Use when creating, reviewing, or editing a Mermaid diagram, because large or invalid diagrams fail to render or to explain. Keeps diagrams small and valid.
 ---
 
 # mermaid-diagram

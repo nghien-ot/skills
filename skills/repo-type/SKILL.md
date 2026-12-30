@@ -1,6 +1,6 @@
 ---
 name: repo-type
-description: Repo type for a code repo: look up the type recorded for a repo, or record a repo that has none yet. Use before spawning a session into a repo directory.
+description: Use when starting a session inside a code repo, because each repo must run under its own toolchain shell. Looks up or records the repo's type.
 ---
 
 # repo-type
@@ -26,7 +26,7 @@ Explore it — its `AGENTS.md`/`README.md`, its build files (`go.mod`, `package.
 `<repo>` is the name `get` prints on its `REPO` line.
 
 ```sh
-printf '%s' '{"isMonoRepo": false, "type": "frontend", "desc": "Phoenix web app"}' \
+printf '%s' '{"isMonoRepo": false, "type": "frontend", "desc": "customer web app"}' \
   | py3 <task-rules>/scripts/repo_type.py set <repo>
 ```
 

@@ -1,6 +1,8 @@
 # Merge request description
 
-The description helps a reviewer decide; it is not a work log. It describes the branch as it is now, for someone who can open your merge-request platform, your issue tracker, your docs, and shared docs, but not the tracking repo, local files, or agent sessions.
+Read at `raise-mr` step 3, when writing or refreshing the MR description.
+
+The description helps a reviewer decide; it is not a work log. It describes the branch as it is now, for someone who can open your merge-request platform, issue tracker, and shared docs, but not the tracking repo, local files, or agent sessions.
 
 ## Structure
 
@@ -37,13 +39,15 @@ Aim for 150–250 words of prose, not counting the evidence blocks. A fact appea
 
 ## Evidence in the description
 
-Present each scenario as a before/after pair, per `EVIDENCE.md` in the `task-rules` skill. Show screenshots side by side in a two-column table (`| Before | After |`). Embed images and videos with the Markdown that the upload returns, and label each one (viewport, route, state, role, SHA). When the repo documents a hosted URL for the branch build, link it. When the repo has no rendered surface, write `Visual evidence: N/A — no rendered surface changes`.
+Present each scenario as a before/after pair, per `EVIDENCE.md` in the `task-rules` skill. Show screenshots side by side in a two-column table (`| Before | After |`). Embed images and videos with the Markdown that the upload returns, and label each one (viewport, route, state, role, SHA). When the unit had a visual audit (`test-change/VISUAL-AUDIT.md`), add its design/build pairs at the primary viewport the same way (`| Design | Build |`), plus the sweep pairs that carry a finding, and the audit's counts. When the repo documents a hosted URL for the branch build, link it. When the repo has no rendered surface, write `Visual evidence: N/A — no rendered surface changes`.
+
+When the task has a design source, each screenshot table instead takes the Prototype column and the `Known gaps` bullet that `EVIDENCE.md` (Before and after) in the `task-rules` skill prescribes.
 
 ## Standalone for an outside reviewer
 
 - State the decision or dependency in plain words, instead of a pipeline ID (`D03`, `P02`, `R2-1`) or a file name like `PLAN.md`, `SPEC.md`, `TASK.md`, or a handoff.
 - Link other MRs by `!iid`, and a ticket or spec by its shared URL; quote the line the reader needs.
-- Leak grep before publishing; rewrite every hit: `\b[DPRTM][0-9]+(-[0-9]+)?\b|PLAN\.md|SPEC\.md|TASK\.md|BIG_PICTURE|handoff|/Users/|~/|\.task-evidence|worktree`.
+- Run `mr.py lint <description-file>` before publishing; it holds the leak pattern. Rewrite every hit.
 
 ## Revising
 
@@ -52,10 +56,10 @@ Every update rewrites the whole description to the current state, after re-readi
 - Replace superseded evidence, SHAs, and screenshots; keep only the strongest artifact for each claim.
 - Re-check every hedge ("not verified", "pending", "not reachable"). Remove it the moment it stops being true.
 - Leave out investigation history and earlier review rounds; they belong in commits and threads.
-- History grep before publishing; rewrite every hit as a statement of the current state: `previously|fixed in|update:|round [0-9]|superseded|earlier|no longer|now also`.
+- `mr.py lint` also runs the history grep; rewrite every hit as a statement of the current state.
 
-After a replacement, check that the intended text is present byte for byte, and that each stale string you meant to drop is absent.
+`mr.py put` checks that the intended text is present byte for byte; whenever you drop text, pass each stale string, one per line, as its `<stale-strings-file>` so it checks each one is absent.
 
 ## Formatting
 
-Write the description to a temp file and apply it with `mr.py put`, which sends it as a JSON body with real newlines and reads it back. A description showing literal `\n` gets re-applied from the file.
+Write the description to a temp file with real newlines and publish it with `mr.py create` or `mr.py put <worktree> <iid> <description-file> [<stale-strings-file>]`, which reads it back exactly. A description showing literal `\n` gets re-applied from the file with `mr.py put`.

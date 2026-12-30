@@ -6,7 +6,7 @@ A separate agent that watches a running task and improves the pipeline skills wh
 
 - `task-orchestrate` asks you once per task whether to use it and records your answer as the `Monitor` decision in `TASK.md`, so a resumed run follows it (ask at any gate to switch it). When it is `on`, it starts a `monitor-<phase>-<n>` child next to every phase coordinator, as one more sub-session of the task. It stops by itself once the phase and its coordinator stop running, so each phase starts with a fresh context.
 - Every 15 minutes it runs `scripts/scan.py`, which reads the task's `SESSIONS.md`, session logs, `logs/main.md`, and `TASK.md` with no model. The scan prints only the signals that appeared since the last scan:
-  - units at their last allowed round, or past the cap;
+  - units at round 5 or later (there is no round cap);
   - blocked, failed, or abandoned turns;
   - guard denials;
   - result blocks with a bad status or no `SKILLS` line;
@@ -22,7 +22,7 @@ A separate agent that watches a running task and improves the pipeline skills wh
 
 ## Token use
 
-The monitor runs as a child session like any other. A quiet tick costs one script call. It loads no other skill up front and loads `writing-for-agents` only before its first edit. It reads at most 60 lines per signal. When more than three signals need reading, it sends them to one subagent.
+A quiet tick costs one script call. It loads no other skill up front and loads `skill-management` and `writing-for-agents` only before its first edit. It reads at most 60 lines per signal. When more than three signals need reading, it sends them to one subagent.
 
 ## Usage
 
@@ -36,6 +36,6 @@ Started by `task-orchestrate`. To watch a task by hand, start it in that task's 
 
 - Install it with [`task-rules`](../task-rules/README.md) and [`task-orchestrate`](../task-orchestrate/README.md), as symlinks into this repo (see the root README), so its edits go live.
 - The skills checkout stays on `main`, with push access to `origin`.
-- `writing-for-agents` (the `mattpocock-skills` plugin), which it loads before editing.
+- `skill-management` (this repo) and `writing-for-agents` (the `mattpocock-skills` plugin), which it loads before editing.
 
 Settings: `TASK_MONITOR_HOME` (state and ledger, default `~/.cache/task-monitor`), `TASK_MONITOR_MAX_SIGNALS` (12 per scan), `TASK_MONITOR_HEAVY_CALLS` (120), `TASK_MONITOR_ERRORS` (5), `TASK_MONITOR_REPEAT` (4 units).

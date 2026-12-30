@@ -17,9 +17,12 @@ Layout (see VIEWS.md):
   - an ```options <KEY> block becomes option tickets the user calls; a ```gate block is the irreversible action,
     locked until the options it requires are called; the reply bar at the bottom sends the assembled reply to
     the waiting session (serve.py) and copies it
+  - a ```pair block ("design.png | build.png | caption" per line, paths relative to the input) becomes the two
+    images side by side, embedded as data: URIs, each linked to its full-size original
   - an ```evidence block ("fact | pointer" per line) hangs in the right margin beside the contents
   - a table with 8 or more body rows gets a filter box; a light / dark toggle (remembered) sits on the rail
 """
+import base64
 import html
 import os
 import re
@@ -32,6 +35,30 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tasklib import find_browser
+
+MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+SOURCE_DIR = Path(".")
+
+
+def side(name, label):
+    path = SOURCE_DIR / name
+    mime = MIME.get(path.suffix.lower())
+    if not (mime and path.is_file()):
+        return f'<div class="side missing">{label}: missing <code>{html.escape(name or "no path")}</code></div>'
+    uri = f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
+    return (f'<div class="side"><a href="{html.escape(path.resolve().as_uri())}">'
+            f'<img src="{uri}" alt="{label}"></a><span>{label}</span></div>')
+
+
+def pairs(raw):
+    out = []
+    for ln in raw.splitlines():
+        if not ln.strip():
+            continue
+        design, build, caption = ([c.strip() for c in ln.split("|", 2)] + ["", ""])[:3]
+        out.append(f'<figure class="pair">{side(design, "design")}{side(build, "build")}'
+                   f"<figcaption>{inline(caption)}</figcaption></figure>")
+    return "\n".join(out)
 
 
 def mmdc_command():
@@ -235,6 +262,11 @@ background:var(--paper);color:var(--ink);font:14px var(--body)}
 .replybar .status.ok{color:var(--green)}
 figure.diagram{margin:1em 0;overflow-x:auto;background:var(--paper);border:1px solid var(--rule);border-radius:3px;padding:12px}
 figure.diagram svg{max-width:100%;height:auto}
+figure.pair{margin:1em 0;display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--paper);border:1px solid var(--rule);border-radius:3px;padding:12px}
+figure.pair .side{display:flex;flex-direction:column;gap:4px;font-size:.85em}
+figure.pair img{width:100%;height:auto;border:1px solid var(--rule)}
+figure.pair .missing{color:#b42318}
+figure.pair figcaption{grid-column:1/-1}
 pre.mermaid-src::before{content:"diagram source: it failed to render; fix the Mermaid syntax and re-render";display:block;
 color:var(--ink-3);font:12px var(--body);margin-bottom:6px}
 @media (max-width:1000px){.sheet.margin{grid-template-columns:minmax(0,1fr)}aside.margin>div{position:static;max-height:none}
@@ -516,6 +548,8 @@ def fenced(v, lang, info, raw):
     elif lang == "gate":
         v.out.append(gate(raw))
         v.answers = True
+    elif lang == "pair":
+        v.out.append(pairs(raw))
     else:
         svg = mermaid_svg(raw) if lang == "mermaid" else None
         if svg:
@@ -646,7 +680,9 @@ def page(v):
 def main(argv):
     if len(argv) < 2:
         sys.exit(__doc__)
+    global SOURCE_DIR
     src = Path(argv[1])
+    SOURCE_DIR = src.resolve().parent
     dst = Path(argv[2]) if len(argv) > 2 else src.with_suffix(".html")
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(page(render(src.read_text(encoding="utf-8"))), encoding="utf-8")

@@ -95,7 +95,16 @@ def main_checkout(path="."):
 
 
 def workspace_root(path="."):
-    return posix(Path(main_checkout(path)).parent)
+    """Where worktrees, shared clones and evidence live. Default: next to the main checkout.
+    A tracking repo can override with `git config task.workspaceRoot <dir>` (relative = inside the main checkout)."""
+    mc = Path(main_checkout(path))
+    r = run(["git", "-C", str(mc), "config", "--get", "task.workspaceRoot"], check=False)
+    v = (r.stdout or "").strip()
+    if v:
+        root = Path(v) if Path(v).is_absolute() else mc / v
+        root.mkdir(parents=True, exist_ok=True)
+        return posix(root)
+    return posix(mc.parent)
 
 
 def remote_name():
@@ -276,7 +285,10 @@ def kill_pid(pid):
 def spawn_detached(args, cwd=None, env=None, log=None):
     kw = {}
     if WINDOWS:
-        kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
+        # CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW. Not DETACHED_PROCESS: Windows ignores
+        # CREATE_NO_WINDOW alongside it, and a console-less process that later starts or
+        # allocates a console (pywinpty, git, bash) opens a visible window or terminal tab.
+        kw["creationflags"] = 0x00000200 | 0x08000000
     else:
         kw["start_new_session"] = True
     stdout = open(log, "ab") if log else subprocess.DEVNULL

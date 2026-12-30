@@ -1,6 +1,6 @@
 ---
 name: task-ask
-description: Task Q&A from the task's own record. Use when the user asks about a task's state, decisions, or how a result was reached.
+description: Use when the user asks about a task's state, decisions, or how a result was reached, because the answer must come from the task's own record, not memory.
 ---
 
 # task-ask

@@ -4,8 +4,10 @@
 
 Prints, in this order and nothing else:
 
-  TASK:      the task statement, first line only
-  UNIT:      the unit, its phase folder, and the paths it owns
+  TASK:      the whole task statement, folded onto one line
+  UNIT:      the unit and its phase folder
+  PATHS:     the paths it owns, in full
+  NAMING:    how to name a path so the guard accepts the call
   BINDING:   one line per `G-<n>` decision and per constraint that names this unit, or that names no
              unit at all (a task-wide rule binds every unit)
   FEEDBACK:  each `## Feedback` entry that names this unit's phase; the latest one's `feedback/` file joins READS
@@ -62,11 +64,8 @@ def section(text, heading):
     return m.group(1).strip() if m else ""
 
 
-def first_line(text):
-    for line in text.splitlines():
-        if line.strip():
-            return line.strip()
-    return ""
+def one_line(text):
+    return " ".join(text.split())
 
 
 def entries(body):
@@ -131,7 +130,7 @@ def plan_dir(taskdir, unit):
 
 
 def plan_discoveries(taskdir, unit):
-    """The discovery files a plan unit reads first: its own by number, and any its plan names.
+    """The discovery files a plan unit reads first: its scope's row in SCOPES.md, its own by number, and any its plan names.
 
     `task-plan` step 1 reads `discover/D<NN>-*.md` and nothing else, and the guard hands a plan unit
     that file plus every discovery its `PLAN.md` or `SPEC.md` names by filename (`task_session.py`
@@ -142,6 +141,12 @@ def plan_discoveries(taskdir, unit):
     if not (m and os.path.isdir(disco)):
         return []
     names = {p for p in os.listdir(disco) if p.startswith("D" + m.group(1) + "-")}
+    scopes = os.path.join(disco, "SCOPES.md")
+    row = re.search(r"^\|\s*P" + m.group(1) + r"\s*\|.*$", read(scopes), re.M) if os.path.exists(scopes) else None
+    if row:
+        names.add("SCOPES.md")
+        ids = set(re.findall(r"\bD\d\d\b", row.group(0)))
+        names.update(p for p in os.listdir(disco) if p[:3] in ids and p[3:4] == "-")
     d = plan_dir(taskdir, unit)
     for f in (os.path.join(d, n) for n in ("PLAN.md", "SPEC.md")):
         names.update(re.findall(r"D\d\d-[\w-]+\.md", read(f)))
@@ -159,6 +164,13 @@ def plan_folder(taskdir, unit):
     """
     d = plan_dir(taskdir, unit)
     return [d] if d else []
+
+
+def owned_paths(taskdir, unit, phase):
+    """The unit's own paths in full: relative ones led children to `cd` to the folder, which the guard refuses."""
+    m = re.search(r"P\d\d", unit)
+    owned = UNIT_PATHS[phase].replace("P<NN>", m.group(0) if m else "P<NN>")
+    return " ".join(os.path.join(os.path.abspath(taskdir), p) for p in owned.split())
 
 
 def scratch_line(taskdir):
@@ -189,7 +201,7 @@ def phase_brief(taskdir, phase, task):
     call over 1,017 calls — because it accumulated every child's narrative. Its brief carries the
     state instead, so the state lives in `SESSIONS.md` and `TASK.md` where it can be re-read cheaply.
     """
-    out = ["TASK: " + first_line(section(task, "Task"))]
+    out = ["TASK: " + one_line(section(task, "Task"))]
     rows = [r for r in section(task, "Phases").splitlines() if re.match(r"^\|\s*\w", r)]
     status = " ".join(r.strip() for r in rows)
     out.append(f"PHASE: {phase}   STATUS TABLE: {status}")
@@ -215,6 +227,16 @@ def phase_brief(taskdir, phase, task):
     return out
 
 
+def is_coordinator():
+    """The discover unit shares its name with its phase, so the session name decides the brief.
+
+    A `discover-work-*` child given the coordinator brief was told to read `SESSIONS.md`, which its
+    profile denies. Run outside a session (no `TASK_CHILD`), the phase name means the coordinator.
+    """
+    child = os.environ.get("TASK_CHILD", "")
+    return not child or child.startswith("phase-")
+
+
 def main(argv):
     check = "--check" in argv
     args = [a for a in argv if not a.startswith("--")]
@@ -229,15 +251,16 @@ def main(argv):
         return 0
     folder = os.path.join(taskdir, PHASE_FOLDER[phase])
 
-    if unit in PHASE_FOLDER:
+    if unit in PHASE_FOLDER and is_coordinator():
         out = phase_brief(taskdir, unit, task)
     else:
         out = []
-        out.append("TASK: " + first_line(section(task, "Task")))
+        out.append("TASK: " + one_line(section(task, "Task")))
 
-        owned = UNIT_PATHS[phase]
         out.append(f"UNIT: {unit}  phase={phase}  folder={folder}")
-        out.append(f"PATHS: {owned}")
+        out.append(f"PATHS: {owned_paths(taskdir, unit, phase)}")
+        out.append("NAMING: give every path in full in each command. A `cd` to the task folder, a phase folder, or the "
+                   "folder that holds the repos is refused, along with the whole command; use `git -C <full path>` for a repo.")
 
         binding = [e for e in entries(section(task, "Decisions")) if names_unit(e, unit, task)]
         binding += [e for e in entries(section(task, "Constraints")) if names_unit(e, unit, task)]
@@ -275,6 +298,7 @@ def main(argv):
     print(f"TOKENS: {tokens}")
     print(f"BUDGET: {BUDGET}")
     if not check:
+        sys.stdout.reconfigure(encoding="utf-8")
         print(text)
     return 0 if tokens <= BUDGET else 1
 

@@ -6,9 +6,10 @@
   mr.py find   <worktree>                    open MR for the branch: IID, URL, AUTHOR, HEAD (or NONE)
   mr.py upload <worktree> <file>...          attach files for the description (scanned first); prints "<file> -> <markdown>"
   mr.py lint   <description-file>            secret scan + leak grep + history grep; exit 1 with the hits
-  mr.py create <worktree> <title> <description-file> [--target <branch>] [--squash] [--remove-source]
+  mr.py create <worktree> <title> <description-file> [--target <branch>] [--squash] [--remove-source] [--draft]
                                              create against <branch> (default: the default branch; a stacked spec
                                              passes its dependency's code branch), then `show` + exact check
+  mr.py undraft <worktree> <iid>             mark a draft MR ready for review, then read DRAFT back
   mr.py put    <worktree> <iid> <description-file> [<stale-strings-file>]
                                              replace the description, then exact check + each stale line absent
   mr.py show   <worktree> <iid>              readback: URL, author, ME and MINE, state, branches, MR head vs local vs remote, conflicts
@@ -148,7 +149,7 @@ def main(argv):
                 print(f"{f} -> {md}")
         elif cmd == "create" and len(a) >= 3:
             wt, title, desc, rest = a[0], a[1], a[2], a[3:]
-            target, squash, remove = default_branch(wt), False, False
+            target, squash, remove, draft = default_branch(wt), False, False, False
             while rest:
                 if rest[0] == "--target" and len(rest) > 1:
                     target, rest = rest[1], rest[2:]
@@ -156,14 +157,22 @@ def main(argv):
                     squash, rest = True, rest[1:]
                 elif rest[0] == "--remove-source":
                     remove, rest = True, rest[1:]
+                elif rest[0] == "--draft":
+                    draft, rest = True, rest[1:]
                 else:
                     usage(__doc__)
             p = detect(wt)
-            iid = p.create(current_branch(wt), target, title, read(desc), squash, remove)
+            iid = p.create(current_branch(wt), target, title, read(desc), squash, remove, draft)
             if not iid:
                 die("AMBIGUOUS_MUTATION: create returned no IID")
             m = show(wt, iid, p)
             sys.exit(0 if same_description(m["description"], desc) else 1)
+        elif cmd == "undraft" and len(a) == 2:
+            p = detect(a[0])
+            p.undraft(a[1])
+            still = bool(p.get(a[1])["draft"])
+            kv("DRAFT", str(still).lower())
+            sys.exit(1 if still else 0)
         elif cmd == "put" and len(a) in (3, 4):
             wt, iid, desc = a[:3]
             p = detect(wt)

@@ -2,7 +2,8 @@
 
   evidence.py dir      <task-slug> <unit>      create and print <workspace>/.task-evidence/<task-slug>/<unit>/{before,after}
                                                 (the workspace is the folder holding the tracking repo)
-  evidence.py manifest <evidence-dir>          Markdown manifest: role, file, bytes, dimensions, SHA-256
+  evidence.py manifest <evidence-dir>          Markdown manifest: role, file, bytes, dimensions, SHA-256; with no
+                                                reference/before/after files, every file, role = its subfolder
   evidence.py pairs    <evidence-dir>          list scenario names missing a before or an after file
   evidence.py scan     <evidence-dir>          secret scan of every text file (logs, HAR, JSON) before it is shared
 
@@ -95,11 +96,15 @@ def cmd_manifest(args):
         usage(__doc__)
     print("| Role | File | Bytes | Dimensions | SHA-256 |")
     print("|------|------|-------|------------|---------|")
-    for role in ROLES:
-        rd = Path(args[0], role)
-        if rd.is_dir():
-            for f in files(rd):
-                print(f"| {role} | `{posix(f)}` | {f.stat().st_size} | {dims(f)} | `{sha256(f)}` |")
+    root = Path(args[0])
+    rows = [(role, f) for role in ROLES if (root / role).is_dir() for f in files(root / role)]
+    if not rows and root.is_dir():
+        for f in files(root):
+            parts = f.relative_to(root).parts
+            if f.name != "MANIFEST.md":
+                rows.append((parts[0] if len(parts) > 1 else "-", f))
+    for role, f in rows:
+        print(f"| {role} | `{posix(f)}` | {f.stat().st_size} | {dims(f)} | `{sha256(f)}` |")
 
 
 def cmd_pairs(args):

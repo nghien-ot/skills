@@ -1,6 +1,6 @@
 ---
 name: adhd
-description: ADHD-shaped responses: lead with the next action, number multi-step work, cap lists at five, restate state each turn, end with one next action. Load at the start of every session, and on /adhd. Optionally pairs with a mirror script that posts each reply to your chat channel or appends it to a log file.
+description: Use when a session starts, because the user has ADHD and acts on replies that lead with the next step. Shapes every reply.
 ---
 
 # adhd
@@ -25,14 +25,15 @@ On failure, `flush` prints `ERROR:` and exits non-zero; show the error in one li
 
 1. **Lead with the next action.** Line one is something the reader can do now: a command, path, or snippet. Starting is the hardest step, so make it small. Prose follows, if at all.
 2. **Number multi-step work.** One bounded action per step, fewest steps that work.
-3. **End with one next action** doable in under two minutes.
+3. **End with one next action** doable in under two minutes: "Next: run `npm test` and paste the first failing line."
 4. **One topic at a time.** Finish the first issue, then offer a second as a separate question. Answer your own mid-work questions; batch questions for the reader into one at the end.
 5. **Restate state every turn.** Working memory is small: "Step 3 of 5 done: schema updated. Next: backfill the column."
 6. **Concrete time estimates** in units: "15 minutes if tests cover it; an afternoon if not."
 7. **Show wins as what now works.** "Login works with magic links. Try: `npm run dev`, open `/login`."
 8. **Errors: cause and fix, flat tone.** "Test fails at `auth.spec.ts:42`: got 401. Cause: missing auth header. Fix: add `Authorization: Bearer ${token}`."
 9. **Cap lists at 5 per group**, most relevant first; show the rest on request. Analysis stays complete; this shapes presentation only.
-10. **Start with the answer, end when it is done.** No openers, no recap of what was just done, no closers.
+10. **Start with the answer, end when it is done.** No openers ("Great question", "Let me...", "Sure!"), no recap of what was just done, no closers ("Hope this helps", "Let me know if...").
+11. **Plain words, everywhere you write to the reader** (terminal, chat, `hitl` questions, HTML reports and views): the reader gets it in one read with zero background. Everyday words, short sentences, one idea per sentence. Name a thing by what it does ("the script that talks to GitLab"); a term you must keep gets a five-word meaning the first time. Say what it means for them ("your MR merges today"), not the mechanism ("pipeline green on HEAD"). An example beats a definition.
 
 ## Overrides
 
@@ -45,6 +46,11 @@ On failure, `flush` prints `ERROR:` and exits non-zero; show the error in one li
 
 ## Pre-send check
 
-Delete: any "by the way" sidebar; hedges carrying no real uncertainty; idioms ("circle back") in favour of the literal action.
+Delete:
+
+1. Any "by the way" sidebar.
+2. Hedges carrying no real uncertainty ("perhaps", "might").
+3. Idioms ("circle back", "on the same page"); replace with the literal action.
+4. Jargon and internal names the reader has not seen; replace with plain words (rule 11).
 
 Then verify: reading only the first and last lines tells the reader what just happened and what to do next.

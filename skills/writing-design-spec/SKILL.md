@@ -1,6 +1,6 @@
 ---
 name: writing-design-spec
-description: Design spec from a design-tool file, a mockup, or a rendered artifact (plus an optional PRD) for UI work.
+description: Use when writing a design spec for UI work from a design-tool file, mockup, or rendered artifact, because implementers need every state and value tied to its source.
 ---
 
 # writing-design-spec

@@ -16,10 +16,9 @@ signal is printed once, the first scan after it appears. Output, one `KEY: value
 
 Signal kinds:
   STATE     a SESSIONS.md row is blocked, failed, or abandoned
-  ROUND     a unit reaches its last allowed round
-  CAP       a unit runs a round past its cap: 3, or the last round of the range TASK.md grants its
-            phase (a range line naming one phase scopes to it; an unphased line is global)
-  GUARD     a child read was denied by child-guard.py or image-guard.py
+  ROUND     a unit reaches round 5 or later, counted from its <phase>/reviews/<unit>-R<n>.md files; there is
+            no cap, so a long loop is worth a look
+  GUARD     a child read was denied by child_guard.py or image_guard.py
   RESULT    a session's own result block at the end of its log reports blocked or failed, or has no SKILLS
             line; a child's result echoed inside a tool output is not its own
   ERRORS    a turn has TASK_MONITOR_ERRORS (default 5) or more failed commands
@@ -38,12 +37,15 @@ from pathlib import Path
 
 LOG_HEAD = re.compile(r"^# (\S+) · turn (\d+)")
 FEEDBACK_ROW = re.compile(r"^- \d{4}-\d\d-\d\d .*→ feedback/\S+\.md$")
-HOOK_PREFIX = re.compile(r"^.*?hook error: \[[^\]]*\]\s*:?\s*")
+HOOK_PREFIX = re.compile(r"^\w+:\w+ hook error: \[[^\]]*\]\s*:?\s*")
 TOOL = re.compile(r"^\*\*→ (\w+)\*\* `(.*)`\s*$")
 GUARD = re.compile(r"That path is outside your scope|carries the parent's record of earlier work|"
                    r"A subagent reads only the paths its brief names|vision subagent")
 FAILED = re.compile(r"(Exit code [1-9]\d*|command not found|No such file or directory|Traceback \(most recent)")
-ROUND = re.compile(r"^(.*?)(?:-[a-z-]+)?-R(\d+)$")
+ROUND = re.compile(r"^(.+)-R(\d+)\.md$")
+ROLE = re.compile(r"^(.+?)-(?:work|test|raise-mr|raise|mr|review|babysit)(?:-R\d+)?$")
+LONG_LOOP = 5
+ECHO = re.compile(r"(Command running in background with ID:|This session is being continued from a previous conversation)")
 TRUNC = re.compile(r" … \[\d+ more chars\]$")
 SUBST = re.compile(r"\$\([^()]*\)|`[^`]*`")
 RESULT_TAIL = 20
@@ -147,6 +149,11 @@ def details_mask(lines):
     return out
 
 
+def echoed(lines, head):
+    body = next((l for l in lines[head + 1:head + 6] if l.strip()), "")
+    return bool(ECHO.match(body.strip()))
+
+
 def scan_log(path, start, rel, state, emit):
     with open(path, encoding="utf-8", errors="replace") as f:
         lines = f.read().splitlines()
@@ -156,12 +163,18 @@ def scan_log(path, start, rel, state, emit):
         if m:
             child, turn = m.group(1), m.group(2)
     key = f"{child or rel}.{turn or 0}"
-    r = ROUND.match(child or "")
+    r = ROLE.match(child or "")
     unit = r.group(1) if r else (child or rel)
     calls = sum(1 for ln in lines if TOOL.match(ln))
     if calls >= env_int("TASK_MONITOR_HEAVY_CALLS", 120):
         emit("HEAVY", rel, 1, f"{key} {calls} tool calls", key)
-    fails = [i for i, ln in enumerate(lines, 1) if FAILED.search(ln)]
+    fails, counted = [], False
+    for i, ln in enumerate(lines, 1):
+        if TOOL.match(ln) or "<details>" in ln:
+            counted = False
+        if FAILED.search(ln) and not counted:
+            fails.append(i)
+            counted = True
     if len(fails) >= env_int("TASK_MONITOR_ERRORS", 5):
         emit("ERRORS", rel, fails[0], f"{key} {len(fails)} failed commands", key)
     fenced = details_mask(lines)
@@ -183,35 +196,10 @@ def scan_log(path, start, rel, state, emit):
             result_at = i
             if not ln.strip().endswith("done"):
                 emit("RESULT", rel, i, f"{key} {ln.strip()}", f"{key}:status")
-    if result_at and not any(ln.startswith("SKILLS:") for ln in lines[result_at:result_at + 8]):
+    if result_at and not any(ln.startswith("SKILLS:") for ln in lines[result_at - 1:]):
         emit("RESULT", rel, result_at, f"{key} no SKILLS line", f"{key}:skills")
     return len(lines)
 
-
-PHASE_WORD = {"plan": re.compile(r"\bplans?\b", re.I),
-              "implement": re.compile(r"\bimplement(?:s|ed|ation|ing)?\b", re.I),
-              "discover": re.compile(r"\bdiscover(?:y|ies|ed|ing)?\b", re.I)}
-PHASE_DIR = {"plans": "plan", "implementation": "implement", "discover": "discover"}
-
-
-def cap_phase(rel):
-    return PHASE_DIR.get(rel.split(os.sep)[0]) if os.sep in rel else None
-
-
-def round_cap(task, phase=None):
-    cap = 3
-    for ln in read_text(os.path.join(task, "TASK.md")).splitlines():
-        low = ln.lower()
-        if "extra round unasked" in low:
-            cap = max(cap, 4)
-        if "cap" not in low:
-            continue
-        named = {p for p, rx in PHASE_WORD.items() if rx.search(low)}
-        if phase and len(named) == 1 and phase not in named:
-            continue
-        for _, hi in re.findall(r"R(\d+)\s*[\u2013\u2014-]\s*R(\d+)", ln):
-            cap = max(cap, int(hi))
-    return cap
 
 def read_text(path):
     try:
@@ -255,13 +243,12 @@ def main(argv):
         fb = next((i for i, ln in enumerate(text) if ln.strip() == "## Feedback"), None)
         if fb is not None:
             end = next((i for i in range(fb + 1, len(text)) if text[i].startswith("## ")), len(text))
-            body = end - fb - 1  # offsets count lines after the heading, so edits above it do not shift them
-            prev = state["offsets"].get("TASK.md#fbbody", body)
-            if body > prev:
-                new = [text[i].strip() for i in range(fb + 1 + prev, end) if text[i].strip()]
-                if any(not FEEDBACK_ROW.match(ln) for ln in new):
-                    emit("USER", "TASK.md", fb + 2 + prev, f"## Feedback lines {fb + 2 + prev}-{end}", f"fb{end}")
-            state["offsets"]["TASK.md#fbbody"] = body
+            user = [ln for ln in (text[i].strip() for i in range(fb + 1, end)) if ln and not FEEDBACK_ROW.match(ln)]
+            ident = hashlib.sha1("\n".join(user).encode()).hexdigest()[:12]
+            prev = state["offsets"].get("TASK.md#feedback")
+            state["offsets"]["TASK.md#feedback"] = ident
+            if isinstance(prev, str) and prev != ident:
+                emit("USER", "TASK.md", fb + 1, f"## Feedback ({len(user)} line(s) of the user's own)", f"fb{ident}")
     running = running or child_running(task)
     print(f"RUNNING: {str(running).lower()}")
 
@@ -271,7 +258,6 @@ def main(argv):
             path = os.path.join(root, name)
             rel = os.path.relpath(path, task)
             if name == "SESSIONS.md":
-                cap = round_cap(task, cap_phase(rel))
                 for i, ln in enumerate(open(path, encoding="utf-8", errors="replace"), 1):
                     cells = [c.strip() for c in ln.split("|")]
                     if len(cells) < 7 or cells[1] in ("Child", "") or set(cells[1]) <= set("-"):
@@ -279,11 +265,10 @@ def main(argv):
                     child, turns, status = cells[1], cells[4], cells[5]
                     if status in ("blocked", "failed", "abandoned"):
                         emit("STATE", rel, i, f"{child} turn {turns} {status}", f"{child}.{turns}.{status}")
-                    r = ROUND.match(child)
-                    if r and int(r.group(2)) == cap:
-                        emit("ROUND", rel, i, f"{r.group(1)} reached its last round {cap}", f"{r.group(1)}:{cap}")
-                    elif r and int(r.group(2)) > cap:
-                        emit("CAP", rel, i, f"{r.group(1)} ran past the round cap ({child})", f"{r.group(1)}:cap")
+            elif os.path.basename(root) == "reviews" and ROUND.match(name):
+                r = ROUND.match(name)
+                if int(r.group(2)) >= LONG_LOOP:
+                    emit("ROUND", rel, 1, f"{r.group(1)} reached round {r.group(2)}", f"{r.group(1)}:{r.group(2)}")
             elif name.endswith(".md") and os.sep + "logs" + os.sep in os.sep + rel and not name.startswith("monitor-"):
                 size = os.path.getsize(path)
                 off = state["offsets"].get(rel, [0, 0])
@@ -293,7 +278,7 @@ def main(argv):
                     lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
                     n = len(lines)
                     mirrored = any(re.match(r"### \S+ · ", l) for l in lines)
-                    said = [i for i in range(off[1], n) if re.match(r"### \S+ · user", lines[i])]
+                    said = [i for i in range(off[1], n) if re.match(r"### \S+ · user", lines[i]) and not echoed(lines, i)]
                     if said or (n > off[1] and not mirrored):
                         first = said[0] + 1 if said else off[1] + 1
                         emit("USER", rel, first, f"lines {first}-{n}", f"main{n}")

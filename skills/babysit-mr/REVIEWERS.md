@@ -1,11 +1,13 @@
 # Automated reviewers
 
+Read at `babysit-mr`'s review round, when requesting or accepting automated reviewers' results.
+
 The automated reviewers requested in each review round. A tracking repo's rules may override this table.
 
 | Reviewer | Enabled | Trigger |
 |----------|---------|---------|
 | The automated reviewer | yes | top-level MR note whose whole body is `@bot review` |
-| The chat reviewer | no, until configured | chat request in a channel you set |
+| chat reviewer | no, until configured | request in a chat channel you set |
 
 A round is complete when every enabled reviewer has an accepted result for the current SHA, or a recorded unavailability.
 
@@ -17,7 +19,7 @@ A round is complete when every enabled reviewer has an accepted result for the c
 
 **Accept** exactly one completion note for the round. It must meet all of these:
 - `noteable_type=MergeRequest`, with the MR's project ID and IID;
-- the author is the automated reviewer's service user;
+- the author is the automated reviewer service user;
 - `resolved=true`;
 - a non-empty `run_id` and a note ID;
 - the body contains `Review completed`, plus `No issues found` or `No actionable findings` (one of these phrases alone is not enough);
@@ -27,9 +29,9 @@ Classify the accepted note as `BOT_EXACT_SHA` when it carries a `commit_id` equa
 
 When the automated reviewer reports findings, they go through classification like any other thread.
 
-**Polling.** Check once per `/loop` iteration (wake-ups of about 120 s), for up to 30 min from the trigger. Move on as soon as `updated_at` advances to a completed result. At the 30-minute cap, record `REVIEW_SHA_UNVERIFIED`.
+**Polling.** Check once per `/loop` iteration (wake-up interval per the `spawn-session` skill, Wait and close out), for up to 30 min from the trigger. Move on as soon as `updated_at` advances to a completed result. At the 30-minute cap, record `REVIEW_SHA_UNVERIFIED`.
 
-**The chat reviewer.** Off until configured; when enabled, one canonical thread per MR, one request per round, accept only when the requested and reviewed SHA equal the MR head (a chat MCP server). Poll once per `/loop` iteration, up to 30 min; record `CHAT_REVIEWER_POLL_CAP_REACHED` at the cap.
+**chat reviewer.** Off until configured; when enabled, one canonical thread per MR, one request per round, accept only when the requested and reviewed SHA equal the MR head. Send each request from a fixed template and read it back. Poll once per `/loop` iteration, up to 30 min; record `CHAT_REVIEWER_POLL_CAP_REACHED` at the cap.
 
 ## Unavailable reviewers
 

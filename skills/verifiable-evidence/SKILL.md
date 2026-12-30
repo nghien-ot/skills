@@ -1,6 +1,6 @@
 ---
 name: verifiable-evidence
-description: Proof of work that other agents and people can verify: screenshots, screen recordings, and links showing what you built, changed, or tested actually works. Use before you report work as done, hand it to another agent, raise or update an MR, or ask the user to approve, and when you build on someone else's reported result.
+description: Use when reporting work done, handing it on, raising an MR, asking for approval, or building on another's result, because others must see it work without trusting you.
 ---
 
 # verifiable-evidence
@@ -17,15 +17,17 @@ Work is done when someone else can see it working without trusting you. Every pi
 
 Pick the form that shows the result most directly; behaviour a user sees wants a screenshot or recording, and a result that lives in a system wants its link. Pasted output may sit beside a proof as a readable copy.
 
-Credentials, tokens, cookies, OTPs, and signed-URL parameters stay out of every proof; everything else stays in frame.
+Keep each proof to the result and its proving context. Crop or mask anything unrequested or sensitive: credentials, tokens, cookies, OTPs, signed-URL parameters, secret values, personal or customer data.
 
 ## Where the proof goes
 
-The proof must reach its reader. A local path works only for the user at this machine. For an MR, your chat channel, your issue tracker, or an agent elsewhere, upload it where they read: the MR description through a merge-request-platform upload, the HITL thread, the ticket. Under the task pipeline, capture and store it as `task-rules/EVIDENCE.md` prescribes (before/after pairs, outside every repo).
+The proof must reach its reader. A local path works only for the user at this machine. For an MR, a chat channel, a ticket, or an agent elsewhere, upload it where they read: the MR description through a platform upload, the chat thread, the ticket. Post to chat only at a destination the user has authorized. Under the task pipeline, capture and store it as `task-rules/EVIDENCE.md` prescribes (before/after pairs, outside every repo).
 
 ## Work you receive
 
 A sub-session's "done", another agent's report, a reviewer's finding, or a teammate's "it works" is a claim too. Open its proof before you build on it or relay it. When there is none, ask for it, or capture it yourself. A claim about how a language or library behaves is proven by the docs for the version the repo pins plus a run that shows it.
+
+A blocker or an outside state (a ticket, a deploy, someone else's MR) is true only at the time it was seen. Before you repeat it as still open, look again at its source, or give the date it was last seen.
 
 ## Done
 

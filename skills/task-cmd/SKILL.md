@@ -1,12 +1,12 @@
 ---
 name: task-cmd
-description: Pick a task and an action (approve, continue, ask, feedback); the session clears and the command runs in the fresh one.
+description: Use when the user picks a task and an action to run on it, because each action must start in a fresh, cleared session. Clears, then runs the command.
 disable-model-invocation: true
 ---
 
 # task-cmd
 
-A launcher: it picks the command, and a fresh session runs it, so the command starts on a clean context. Input is `[<task>] [<action> [<feedback text>]]`; `<task>` is a slug, a folder name, or a unique fragment of either. `<task-cmd>` is this skill's base directory. Run from the tracking repo. Load `hitl` for the pickers below. Word each picker option by the task's title and where it stands, not its slug or unit IDs, so the user can choose from your chat channel alone (`task-rules`, Pointing the user).
+A launcher: it picks the command, and a fresh session runs it, so the command starts on a clean context. Input is `[<task>] [<action> [<feedback text>]]`; `<task>` is a slug, a folder name, or a unique fragment of either. `<task-cmd>` is this skill's base directory. Run from the tracking repo. Load `hitl` for the pickers below. Word each picker option by the task's title and where it stands, not its slug or unit IDs, so the user can choose from the chat message alone (`task-rules`, Pointing the user).
 
 ## Steps
 

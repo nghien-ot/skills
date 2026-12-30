@@ -91,7 +91,7 @@ def tmp_root(d="."):
 
 def task_wt(slug, path="."):
     mc = Path(main_checkout(path))
-    return posix(mc.parent / f"{mc.name}-{slug}")
+    return posix(Path(workspace_root(path)) / f"{mc.name}-{slug}")
 
 
 def push_branch(d="."):

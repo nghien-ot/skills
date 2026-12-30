@@ -8,11 +8,11 @@ The leak is real and has one root cause; 1 discovery is blocked on a data owner.
 12 | discoveries
 11 | done
 1 | blocked
-235,646 | leaking views (30 d)
+12,345 | leaking views (30 d)
 ```
 
 ```evidence
-235,646 views carry code= in view.referrer | rum: @view.referrer:*code=* 30d prod
+12,345 views carry code= in view.referrer | rum: @view.referrer:*code=* 30d prod
 Root cause in the landing redirect | gateway/router.go:212@9f3c1ab
 ```
 

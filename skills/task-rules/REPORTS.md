@@ -1,5 +1,7 @@
 # Phase reports
 
+Read when writing a phase `REPORT.md` (`task-phase`, Finish).
+
 A later phase works from this report plus its own stage inputs (plan adds the discoveries; implement adds `SPEC.md` and `TEST-PLAN.md`). The report is a **map with evidence**: tables and diagrams carry every fact the next phase needs, each with a pointer to its source, and the unit files keep the derivation. When the repo has its own report guideline, that guideline adds to this one.
 
 ## Layers
@@ -23,7 +25,8 @@ A later phase works from this report plus its own stage inputs (plan adds the di
   | Reasoning, trade-off | a reason / consequence table |
   | Derivation | a link to the unit file, never a retelling |
 
-- **A cell holds one fact**: the mechanism or number with its window and base. "235,646 views carry `code=` in `view.referrer` (30 d, prod)", not "codes leak widely".
+- **A cell holds one fact**: the mechanism or number with its window and base. "12,345 views carry `code=` in `view.referrer` (30 d, prod)", not "codes leak widely".
+- **Plain words:** every heading, cell, and tile reads per rule 11 of the `adhd` skill: everyday words, short sentences, what it means for the user, no unexplained internal names.
 - **Prose budget**, measured on the rendered page by `verify_report.py`: prose at most 40% of visible words, median paragraph at most 30 words, no paragraph over 60 outside `<details>`, at most 3 paragraphs in a row. A fact that must stay is moved into a table row.
 - Evidence is a pointer: `path:line@sha`, a query string, a unit-file link. Every current-state fact names its base: `repo@sha`, or the live system and query time.
 - Keep **done**, **running**, **pending**, **blocked**, **unverified** distinct. Label an inference `inference:` once instead of hedging clauses. A weak negative counts only with its positive control.
@@ -60,8 +63,8 @@ Add these to the units table and tail:
 ## Producing it
 
 1. Fan out per `DELEGATION.md`: one subagent per batch of 5–8 units fills each unit's detail tables from its unit file, reviews, coverage, and logs, copying numbers, windows, IDs, and queries exactly. Every batch returns the same table shape. Then write the Verdict, Numbers, diagram, and tail yourself.
-2. Render with `<task-rules>/scripts/report_html.py <phase>/REPORT.md`. The report is a view ([`VIEWS.md`](VIEWS.md)): the units table becomes the ticket rail, unit blocks collapse, status and severity words become stamps, `tiles` become the numbers strip, and an `evidence` block puts the Verdict's pointers in the margin. Never write the HTML by hand. Every Mermaid block renders as an inline diagram (through `mmdc`, or `npx` on a local Chrome-family browser); a block left as source fails the check, so fix its syntax per `mermaid-diagram` and re-render.
-3. Check with `<task-rules>/scripts/verify_report.py <phase>/REPORT.html`.
+2. Render with `py3 <task-rules>/scripts/report_html.py <phase>/REPORT.md`. The report is a view ([`VIEWS.md`](VIEWS.md)): the units table becomes the ticket rail, unit blocks collapse, status and severity words become stamps, `tiles` become the numbers strip, and an `evidence` block puts the Verdict's pointers in the margin. Never write the HTML by hand. Every Mermaid block renders as an inline diagram (through `mmdc`, or `npx` on a local Chrome-family browser); a block left as source fails the check, so fix its syntax per `mermaid-diagram` and re-render.
+3. Check with `py3 <task-rules>/scripts/verify_report.py <phase>/REPORT.html`.
 
 Done when:
 - the first screen holds Verdict and Numbers;

@@ -23,6 +23,7 @@ from tasklib import (current_branch, die, git, git_ok, kv, load_config, posix, r
                      WINDOWS)
 
 MANUAL_EXIT = 6
+DRAFT_TITLE = re.compile(r"^\s*(?:(?:\[draft\]|\(draft\)|draft:)\s*)+", re.I)
 IMAGE = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
 
 
@@ -99,8 +100,11 @@ class Provider:
     def get(self, iid):
         self._manual(f"read merge request {iid}")
 
-    def create(self, source, target, title, body, squash=False, remove_source=False):
-        self._manual(f"open a merge request {source} -> {target} titled {title!r} with the description file's text")
+    def create(self, source, target, title, body, squash=False, remove_source=False, draft=False):
+        self._manual(f"open a {'draft ' if draft else ''}merge request {source} -> {target} titled {title!r} with the description file's text")
+
+    def undraft(self, iid):
+        self._manual(f"mark merge request {iid} ready for review")
 
     def set_description(self, iid, body):
         self._manual(f"replace the description of merge request {iid}")
@@ -253,9 +257,16 @@ class GitHub(Provider):
     def get(self, iid):
         return self._pr(self.api(self.repo(f"/pulls/{iid}")))
 
-    def create(self, source, target, title, body, squash=False, remove_source=False):
-        p = self.api(self.repo("/pulls"), "POST", {"head": source, "base": target, "title": title, "body": body})
+    def create(self, source, target, title, body, squash=False, remove_source=False, draft=False):
+        p = self.api(self.repo("/pulls"), "POST",
+                     {"head": source, "base": target, "title": title, "body": body, "draft": draft})
         return p.get("number")
+
+    def undraft(self, iid):
+        p = self.api(self.repo(f"/pulls/{iid}"))
+        if p.get("draft"):
+            self.gql("mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id})"
+                     "{pullRequest{isDraft}}}", id=p["node_id"])
 
     def set_description(self, iid, body):
         self.api(self.repo(f"/pulls/{iid}"), "PATCH", {"body": body})
@@ -400,11 +411,19 @@ class GitLab(Provider):
     def get(self, iid):
         return self._mr(self.api(self.mr(iid)))
 
-    def create(self, source, target, title, body, squash=False, remove_source=False):
+    def create(self, source, target, title, body, squash=False, remove_source=False, draft=False):
+        if draft and not DRAFT_TITLE.match(title):
+            title = f"Draft: {title}"
         m = self.api("projects/:id/merge_requests", "POST",
                      {"source_branch": source, "target_branch": target, "title": title, "description": body,
                       "squash": squash, "remove_source_branch": remove_source})
         return m.get("iid")
+
+    def undraft(self, iid):
+        title = self.api(self.mr(iid)).get("title") or ""
+        ready = DRAFT_TITLE.sub("", title)
+        if ready and ready != title:
+            self.api(self.mr(iid), "PUT", {"title": ready})
 
     def set_description(self, iid, body):
         self.api(self.mr(iid), "PUT", {"description": body})

@@ -1,14 +1,14 @@
 # review-change
 
-Reviewer for one unit of the task pipeline: a discovery, a plan, or an implementation. [`task-phase`](../task-phase/README.md) runs it in a fresh sub-session for each round.
+Reviewer for one unit of the task pipeline: a plan or an implementation (discover has no review). [`task-phase`](../task-phase/README.md) runs it in one sub-session per unit, resumed every round, so a later round reads only the diff since its last review. An implementation is reviewed after its draft MRs are raised, one MR's diff at a time against its target branch, as the platform shows it.
 
 ## What it does
 
-- Runs the two-axis review in `CODE-REVIEW.md` (smell baseline included) on everything the unit changed since its base tag (for implementation: since the code branch's base commit). Standards come from the tracking repo's rules; the spec is the unit's source: the brief for discover, the discovery for plan, `SPEC.md` for implement.
-- For a plan unit, runs `verify_plan.py` first and carries its findings into the Standards axis, so the review's judgement goes to what a script cannot see.
-- Decides on each finding the receiver rejected in the previous round.
+- Runs the two-axis review in `CODE-REVIEW.md` (smell baseline included) on everything the unit changed since its base tag (for implementation: since the code branch's base commit). Standards come from the tracking repo's rules; the spec is the unit's source: the scope's `SCOPES.md` row and its discoveries for plan, `SPEC.md` for implement.
+- For a plan unit, reviews the scope's plan as a whole with six questions, the last one a consistency sweep across the plan's documents (`PLAN-REVIEW.md`); citation and format checks stay with the author's `verify_plan.py`.
+- For an implementation that changes a rendered surface, requires the finished visual audit from [`test-change`](../test-change/README.md); a missing or failing one is a hard finding.
+- Is the unit's one judge: rules on each finding the worker disputed, and on every outside point (MR threads from the automated reviewer or people, tester notes), accepting it as a finding or rejecting it with the evidence the babysitter replies with.
 - Writes `<phase>/reviews/<unit>-R<n>.md` with numbered findings and a verdict. The verdict is `satisfied` only when no hard Standards violation, no Spec gap, and no unaddressed user feedback remains.
-- **Plan units** (`PLAN-REVIEW.md`): also checks consistency across hub, appendices, spec, and test plan; `repo@sha` on findings; seams and sizes; runnable test paths; risk mitigations; and test-plan coverage.
 
 ## Standalone
 

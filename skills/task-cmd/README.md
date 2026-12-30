@@ -4,7 +4,7 @@ Pick a task, pick an action, and the command runs in a fresh Claude Code session
 
 ## What it does
 
-- Lists the tracking repo's tasks (`py3 task-ask/scripts/list_tasks.py`) and asks you to pick one of the four most recent unfinished ones through `hitl` in your chat channel; a name or fragment skips it.
+- Lists the tracking repo's tasks (`py3 task-ask/scripts/list_tasks.py`) and asks you to pick one of the four most recent unfinished ones through `hitl`; a name or fragment skips it.
 - Offers the actions that fit the task's phase statuses:
 
   | Action | Command run in the fresh session |
@@ -40,7 +40,7 @@ Keep the terminal focused for about 5 seconds after the picker closes.
 
 ## Requirements
 
-- The `hitl` skill (the human-in-the-loop channel), set up for the task and action pickers.
+- The `hitl` skill (the human-in-the-loop channel), set up, for the task and action pickers.
 - Install it alongside [`task-ask`](../task-ask/README.md) (its task list) and the pipeline skills it launches.
 - Run it in the tracking repo.
 - For `keystroke` mode: on macOS, Accessibility permission for your terminal app; on Linux, `xdotool` under X11 (Wayland falls back to `clipboard`); on Windows, nothing extra.

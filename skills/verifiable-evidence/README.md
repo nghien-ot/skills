@@ -8,7 +8,7 @@ Makes agents prove their work with artifacts other agents and people can open an
   - a **screenshot** of the real system in the changed state (page, DevTools, terminal, your merge-request platform, your observability tool, your platform UI), labelled and checked;
   - a **screen recording** for flows and behaviour over time (Playwright `.webm`, or the platform's screen recorder);
   - a **link**, pinned to a SHA, version, or time range, to where the result lives: MR, pipeline, deployed page, workflow run, dashboard, post.
-- **Proof reaches the reader.** It is uploaded where they read (MR description, HITL thread, ticket), not left as a local path.
+- **Proof reaches the reader.** It is uploaded where they read (MR description, chat thread, ticket), not left as a local path; chat posts go only to a destination you authorized. Each proof frames the result and its context (URL, time, SHA) and leaves out unrequested or sensitive data.
 - **Work received is checked the same way.** A sub-session's "done", another agent's report, or a reviewer's finding is opened and verified before anyone builds on it.
 - **Anything unproven is marked `unverified`**, naming the capture that would prove it.
 

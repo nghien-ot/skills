@@ -19,7 +19,8 @@ Then the profile's `deny` fragments apply to everything that was not handed by p
 
 A subagent of a child (payload `agent_id`) reads the paths named in its own prompt, within what its
 parent may read, plus the shared roots. Read, Grep, and Glob are checked exactly; Bash is checked
-best-effort, on path arguments of read commands that exist on disk.
+best-effort, on path arguments of read commands that exist on disk. A Bash redirect into `/tmp` is refused
+too, because the file could not be read back.
 
 A measured run had code children reading the tracking folder 27 times and the code they changed 6
 times: 87% of their read context was the coordinator's bookkeeping. Every denied read is context the
@@ -61,9 +62,10 @@ TOOLCHAIN = ("/usr", "/bin", "/sbin", "/opt", "/nix", "/etc", "/private/etc", "/
              HOME + "/.m2", HOME + "/.gradle", HOME + "/.npm", HOME + "/.cache/task-look", HOME + "/.cache/task-monitor",
              HOME + "/.claude/skills", HOME + "/.claude/plugins", HOME + "/.agents/skills") + WIN_TOOLCHAIN
 SCOPE_MSG = ("That path is outside your scope and the paths you were handed, so it is not your input. "
-             "Your input is your brief, your scope, and the paths named in your prompt. If you need a fact "
-             "from elsewhere, ask for it in your result block. Scratch files belong under the task worktree's "
-             ".tmp/scratch/, not /tmp.")
+             "Your input is your brief, your scope, and the paths named in your prompt. Method and skill "
+             "files stay open to all: read one by its full path under ~/.claude/skills/<skill>/. If you need "
+             "a fact from elsewhere, ask for it in your result block. Scratch files belong under the task "
+             "worktree's .tmp/scratch/, not /tmp.")
 OFFLOAD_MSG = ("This session is an offload: its input is the paths its brief names, plus its own out/ folder. "
                "That path is not one of them. Work from the absolute paths the brief gives. If you need a fact "
                "from elsewhere, ask for it in your result block.")
@@ -172,12 +174,44 @@ class Policy:
             return OFFLOAD_MSG
         return SCOPE_MSG + (f" Your scope is: {' '.join(self.units)}." if self.units else "")
 
+    def folder_hint(self, path):
+        owned = [real(os.path.dirname(p)) for p in self.units]
+        if not any(r and r != path and under(r, path) for r in [self.taskdir, self.scope] + owned) and path not in owned:
+            return ""
+        return (" That folder also holds files that are not yours, so it is refused as a whole: name each file "
+                "by its full path instead of a `cd` or `mkdir` there, write a file with the Write tool, and "
+                "loop over worktrees with `git -C <full path>`.")
+
+    def clone_hint(self, path):
+        if not self.worktree:
+            return ""
+        parent = os.path.dirname(self.worktree)
+        if path == parent or parent.startswith(path.rstrip("/") + "/"):
+            return (f" The shared read clones sit beside the task worktree, in {parent}, one per repo. "
+                    "Name the repo you need: `task_git.py clone <repo-name>` creates or fetches it and "
+                    "grants it to you.")
+        if os.path.dirname(path) != parent:
+            return ""
+        name = os.path.basename(path)
+        repo = os.path.basename(real(os.environ.get("TASK_TRACKING_REPO") or "").rstrip("/"))
+        if repo and name.startswith(repo + "-"):
+            return ""
+        return (f" If you need a repo that sits beside the task worktree, `task_git.py clone {name}` "
+                "creates or fetches it and grants it to you.")
+
     def check(self, raw):
         path = real(raw)
         if not path or not self.taskdir:
             return None
+        reason = self.refusal(path)
+        if reason and not os.path.lexists(path):
+            return (f"Refused path: {path}. It does not exist. Take the path as written in your brief "
+                    "or the file that cites it: a unit's files sit in the unit's own folder.")
+        return reason
+
+    def refusal(self, path):
         if not self.parent_allows(path):
-            return f"Refused path: {path}. {self.scope_msg()}"
+            return f"Refused path: {path}. {self.scope_msg()}{self.clone_hint(path)}{self.folder_hint(path)}"
         if self.subagent_paths is not None and not (
                 any(under(path, p) for p in self.subagent_paths) or any(under(path, r) for r in self.shared)):
             return (f"Refused path: {path}. A subagent reads only the paths its brief names. Name this path "
@@ -242,6 +276,20 @@ def bash_paths(command):
             segment = []
         else:
             segment.append(tok)
+
+
+def tmp_redirect(command):
+    command = HEREDOC.sub(lambda m: m.group(0).split("\n", 1)[0] + "\n", command)
+    try:
+        lex = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        tokens = list(lex)
+    except ValueError:
+        return ""
+    for op, tok in zip(tokens, tokens[1:]):
+        if set(op) <= set(">&") and ">" in op and re.match(r"(?:/private)?/tmp/(?!claude-)", tok):
+            return tok
+    return ""
 
 
 def segment_paths(seg, moved=False):
@@ -314,6 +362,11 @@ def main(argv):
     if tool not in POLICED and tool != "Bash":
         return 0
     policy = Policy(prof, payload)
+    redirect = tmp_redirect(ti.get("command") or "") if tool == "Bash" and policy.taskdir else ""
+    if redirect:
+        print(f"Refused path: {redirect}. A file written to /tmp cannot be read back: every later read of /tmp "
+              "is refused. Write it under the task worktree's .tmp/scratch/ instead.", file=sys.stderr)
+        return 2
     for target in targets(tool, ti):
         reason = policy.check(target)
         if reason:

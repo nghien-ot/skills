@@ -1,6 +1,8 @@
 # Delegation
 
-How a session hands legwork to subagents (Agent tool) within the delegation budget. Sub-sessions are a different layer; see `SPAWNING.md`.
+Read before a session's first delegation to a subagent or an offload (`task-rules`, Delegation budget).
+
+How a session hands legwork to subagents (Agent tool) within the delegation budget. Sub-sessions are a different layer; see the `spawn-session` skill.
 
 ## Runbook test
 
@@ -28,43 +30,43 @@ Then:
 
 A child session's turn ends only when its background agents have reported: a turn that ends while they run is recorded `abandoned` or `failed`, and a notification cannot wake it. Block on them with polling calls (see Waiting agents) until each result is in hand.
 
-Refresh the map when scope changes. Never run a track yourself that is already delegated. Your follow-up stays one narrow check, made to resolve a contradiction.
+Refresh the map when scope changes. Never run a track yourself that is already delegated. Your follow-up stays one narrow check, made to resolve a contradiction. A track that reports nothing is the exception: re-brief it once; if it still reports nothing, run it yourself and say so in your report.
 
 **Enumerate, then fan out.** For the same judgement over many items (threads, files, call sites, jobs), list the items cheaply first, then shard them across agents: 5–8 small items or 1 large item per agent, all returning the same output shape. A shared code-host or chat token caps concurrency at about 5 agents, and every brief carries the retry-after rule.
 
 ## Reference sets by track
 
-Spawn each agent with the `task-*` type from its row. Each type (`scripts/agents.json`, injected into every child) fixes its model and tools and carries the subagent rules: no spawning, reads limited to its brief, answers in the brief's shape. A `fork` copies your whole context into the agent, so it is for a continuation of your own reasoning, never for legwork. A subagent runs on its session's model.
+Spawn each agent with the `task-*` type from its row. Each type (`scripts/agents.json`, injected into every child) fixes its model and tools and carries the subagent rules: no spawning, reads limited to its brief, answers in the brief's shape. A `fork` copies your whole context into the agent, so it is for a continuation of your own reasoning, never for legwork. Any other type, `general-purpose` included, carries none of the subagent rules, so its brief states them, along with the refusal rule in `task-rules` (Session result).
 
-Brief each agent with every path it needs, by absolute path: the code, the files, and the method and skill files for its track (the Skills by stage table in `task-rules`). In a child, an agent's reads are limited to the paths its brief names, so a path left out is a path it cannot read. The two-axis review (`review-change/CODE-REVIEW.md`) and the plan-gate grill stay with the session itself, because they run their own agents or need the user.
+Brief each agent with every path it needs, by absolute path: the code, the files, and the method and skill files for its track (the Skills by stage table in `task-rules`). In a child, an agent's reads are limited to the paths its brief names, so a path left out is a path it cannot read. Only the text of the brief that spawned the agent counts: paths listed in a shared context file it points to, or shortened (`…-P01b`, `$W/x`), are refused, so paste the full list into every brief. A path sent later by message stays refused too, so spawn a fresh agent whose brief names it. When agents running side by side share a database, stack, or server, every brief names what is shared and each script that resets or changes it, and lets an agent run those only while it holds the desktop turn (or another lock the briefs name): one agent's reset silently voids the others' runs. The two-axis review (`review-change/CODE-REVIEW.md`) and the plan-gate grill stay with the session itself, because they run their own agents or need the user.
 
 | Track | Agent type | Reads | The brief also carries |
 |-------|-----------|-------|--------------------|
 | Code search and coverage sweeps (discover) | offload, or `task-sweeper` when the sweep needs judgement | — | the shared clone paths and their `HEAD`, the queries, a positive control; your merge-request platform's MCP tool names (loaded with ToolSearch) only for MRs, pipelines, or repos not cloned |
-| Issue investigation (discover) | `task-investigator` | `DIAGNOSE.md` phases 1–2 for broken behaviour | the issue, the four parts to establish, the clone paths |
+| Issue investigation (discover) | `task-investigator` | `DIAGNOSE.md` phases 1–2 for broken behaviour; `<task-rules>/../service-log-correlation/SKILL.md` when the failure crosses services | the issue, the four parts to establish, the clone paths |
 | Observability data (any phase: discover checks, test evidence, MR checks) | offload when the brief names the exact queries; `task-observability-analyst` when the agent must design them | `<task-rules>/../observability/SKILL.md` and its `METRICS.md`; reads only unless the brief carries the user's authorization | the exact question, site, time window, and the positive control to report |
 | Diagram for a report, plan, or MR description | `task-diagrammer` | `<task-rules>/../mermaid-diagram/SKILL.md` | the one question the diagram answers, and the facts it draws on |
 | Report extraction (phase report) | offload | `<task-rules>/REPORTS.md` | a batch of 5–8 unit IDs with their unit files, reviews, and logs; returns each unit's detail tables with numbers, windows, IDs, and queries copied exactly, in the shape REPORTS.md gives |
 | Reading logs, transcripts, handoffs, or a long file for the facts a step needs (warm start, any phase) | offload | — | the question, the exact paths, the output shape |
 | Approach design (plan) | `task-approach-designer` | `DESIGN.md` | the discovery file and the recorded decisions |
-| Code change in one worktree (implement, receive-review) | `task-code-changer` | `TDD.md`; `DIAGNOSE.md` phases 3–6 for a bug fix | worktree, branch, base SHA, owned paths, seams from `SPEC.md`, and the commit-and-push rule in `TDD.md`; for UI, the repo's design system or the design source |
+| Code change in one worktree (implement, fix rounds) | `task-code-changer` | `TDD.md`; `DIAGNOSE.md` phases 3–6 for a bug fix | worktree, branch, base SHA, owned paths, seams from `SPEC.md`, and the commit-and-push rule in `TDD.md`; for UI, the repo's design system or the design source |
 | Evidence capture (test) | `task-evidence-capturer` | `EVIDENCE.md`, `TEST-METHOD.md` | both worktrees, the scenario, target paths, `evidence.py`, and `browser.py` for anything in a browser |
 | Evidence verification (test) | `task-image-reader` subagent, blind to the rationale | `EVIDENCE.md` (Storage) | the pair and the story only |
 | Review axis (review) | `task-review-spec` and `task-review-standards`, blind to the rationale | — | the axis brief from `CODE-REVIEW.md` |
 | Trace reading (babysit) | offload | — | `mrstate.py ci-trace` for the failed jobs, the exact SHA; returns the failure class per job; read only |
 | Thread evaluation (babysit) | `task-thread-judge` | `babysit-mr/THREADS.md` | the threads from `mrstate.py threads`, the worktree at the head SHA, the recorded decisions; returns per thread the claim, verdict, confidence, evidence, and action |
 | Fresh read of a document (one-pager, report) | `task-fresh-reader` | — | the one document's path |
-| Question about an image | `task-image-reader` | — | the image path and the exact question |
-| Docs or primary-source research | `task-researcher` | — | the question and the sources to start from |
+| Question about an image | `task-image-reader` | — | the prompt `look.py` prints |
+| Docs or primary-source research | `task-researcher` | `<task-rules>/../unknown-concept-research/SKILL.md` for an internal term | the question and the sources to start from |
 
 ## Offload
 
 A track that is simple but reads a lot (sweeps, log and trace reading, extraction, running given queries) goes to an **offload**: a sub-session that keeps the volume in its own context rather than the parent's. A subagent's work lands in the parent's context, which is why an offload is a sub-session and not an `Agent` call.
 
 - Run `py3 <task-rules>/scripts/task_session.py run <own> offload-<topic>-<n> <scope> "<brief>"` in the background, with `<own>` = `<task-dir>/<phase>/offload/<unit>` (`<task-dir>/offload` for the orchestrator). Its own folder gives it its own parallel slots, so it never waits on yours. The completion notification brings its result lines; skip the handoff turn.
-- The brief is self-contained and bounded: one question, the exact paths, clones, or queries, the output shape and a word cap, and a positive control. It ends: "Write the answer to `$TASK_OWN/out/<topic>.md`; end with the session-result block, REPORT naming that file."
+- The brief is self-contained and bounded: one question, the exact paths, clones, or queries, the output shape and a word cap, and a positive control. It ends: "Write the answer to `$TASK_OWN/out/<topic>.md`; end with the session-result block (`STATUS:`, `REPORT:` naming that file, `NEEDS-HUMAN:`, `SKILLS:`, `SUMMARY:`)."
 - The offload reads anything but writes only to its `out/` folder (`read_only` in `profiles.json`); images go through `look.py` like everywhere else.
-- Read the REPORT file, check its positive control, and spot-check one item before you rely on it. A wrong or empty answer goes back to the offload once with the gap named, then to a Claude agent.
+- Read the REPORT file, check its positive control, and spot-check one item before you rely on it. A wrong or empty answer goes back to the offload once with the gap named, then to a `task-*` subagent.
 
 ## Isolation
 
@@ -94,6 +96,10 @@ Long waits (CI, reviewers, humans) belong to a sub-session running under `/loop`
 ### Waiting agents
 
 A background agent with no tool output for about 600 s is killed. A delegated wait therefore polls every 30 s or less, one tool call per poll, prints a one-line status each time, and stops at a stated cap. On a stall or network failure, resume the same agent with `SendMessage` and the delta; start a fresh one only if the resume fails. A slow agent is not a reason to take its track over.
+
+### Waiting on your own agents
+
+An agent can stop without reporting: it goes idle, and no notification reaches you. While a background agent does more than about 10 minutes of work that writes files, keep one `Monitor` on its output folder that prints a line only when no file has changed for 7 minutes, and re-arm it when it expires. When it prints, or before you report the agent as still running, compare the agent's state (`ListAgents`) and its newest file with the clock. If it stopped early, resume it with only the steps whose output is missing.
 
 ## Adjudicating results
 
